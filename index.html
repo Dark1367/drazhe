@@ -6,6 +6,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Торты на заказ: выберите возраст, торт, вкус, число гостей и свободный день.">
 <meta name="theme-color" content="#c40d1e">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Торты на заказ">
+<meta property="og:description" content="Выберите торт, вкус и свободный день. Торт делает один человек.">
+<meta property="og:url" content="https://dark1367.github.io/drazhe/">
+<meta property="og:image" content="https://dark1367.github.io/drazhe/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c40d1e'/%3E%3CradialGradient id='g' cx='.36' cy='.3' r='.8'%3E%3Cstop stop-color='%23fffbe8'/%3E%3Cstop offset='.35' stop-color='%23ffd37a'/%3E%3Cstop offset='1' stop-color='%23a4671a'/%3E%3C/radialGradient%3E%3Ccircle cx='16' cy='16' r='9.5' fill='url(%23g)'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/velour.webp" as="fetch" crossorigin>
@@ -19,13 +27,14 @@
   <header>
     <button class="name" id="home" type="button"><b data-cfg="name">Имя Фамилия</b> <span data-cfg="what">торты на заказ</span></button>
     <a class="tel" href="tel:+7" data-tel><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.2 2.2 8 6.1 6.6 8.2c.9 2 2.9 4 5 5.1l2.2-1.5 4 2.9c-.3 2-1.9 3.300-3.8 3.1C8 17 3 12 2.2 6 2 4.1 3.3 2.5 5.2 2.2Z"/></svg><span data-cfg="phone">+7 .....</span></a>
+    <button class="link" id="headWorks" type="button">Примеры работ</button>
     <button class="pill small" id="book" type="button">Занять дату</button>
   </header>
 
   <main>
     <section class="sc" data-nav="Возраст">
       <h1 class="words">Торт начинается с цифры</h1>
-      <p class="up">Сколько исполняется? Наберите число, и жемчужины его сложат. Дальше выберем торт, вкус и день.</p>
+      <p class="up">Наберите, сколько исполняется, и жемчужины сложат число.</p>
       <div class="row up">
         <div class="step" role="group" aria-label="Возраст">
           <button type="button" id="less" aria-label="На год меньше"></button>
@@ -34,20 +43,23 @@
         </div>
         <button class="pill next" type="button">Подобрать торт</button>
       </div>
+      <div class="links up"><button class="link" type="button" id="toWorks">Примеры работ</button><button class="link" type="button" id="noAge">Повод без цифры</button></div>
     </section>
 
     <section class="sc" data-nav="Торт">
       <h2 class="words" id="workTitle">Торт на 7 лет</h2>
       <p class="up" id="workText">Мусс в розовом велюре, шары и заяц из шоколада. Вместо семёрки будет ваша цифра.</p>
+      <label class="own up" id="ownCake" hidden>Каким он будет<textarea id="idea" rows="2" maxlength="300" placeholder="Футбольное поле, цифра 10 и имя Миша"></textarea></label>
       <div class="thumbs up" id="thumbs" role="group" aria-label="Работы"></div>
-      <div class="row up"><button class="pill next" type="button">Хочу похожий</button></div>
+      <div class="row up"><button class="pill next" type="button" id="takeWork">Хочу похожий</button><button class="pill ghost" type="button" id="ownWork" aria-pressed="false">Свой вариант</button></div>
     </section>
 
     <section class="sc" data-nav="Вкус">
-      <h2 class="words" id="tasteTitle">Фисташка и малина</h2>
-      <p class="up" id="tasteText">Фисташковый бисквит, малина с кислинкой и мусс на белом шоколаде.</p>
+      <h2 class="words" id="tasteTitle">Шоколад и карамель</h2>
+      <p class="up" id="tasteLine"><span id="tasteText">Тёмный бисквит, шоколадный крем, карамель с орехом и хрустящее безе внутри.</span> <button class="link inline" type="button" id="peek">Показать настоящий разрез</button></p>
+      <label class="own up" id="ownTaste" hidden>Какая начинка нужна<textarea id="wish" rows="2" maxlength="300" placeholder="Банан и карамель, без орехов"></textarea></label>
       <div class="tastes up" id="tastes" role="group" aria-label="Вкусы"></div>
-      <div class="row up"><button class="pill next" type="button">Беру этот вкус</button></div>
+      <div class="row up"><button class="pill next" type="button" id="takeTaste">Беру этот вкус</button><button class="pill ghost" type="button" id="ownFlavour" aria-pressed="false">Свой вкус</button></div>
     </section>
 
     <section class="sc" data-nav="Гости">
@@ -97,6 +109,13 @@
   <div class="stage" id="cal"><div class="week" id="week" aria-hidden="true"></div><div id="days" role="group" aria-label="Свободные дни"></div><div class="month" id="month"><b id="monthName">Февраль 2027</b><button class="link" type="button" id="prev">Январь</button><button class="link" type="button" id="nextM">Март</button></div></div>
 
   <nav id="nav" aria-label="Шаги заказа"></nav>
+</div>
+
+<div id="works" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="worksTitle" hidden>
+  <div class="top"><h2 id="worksTitle">Примеры работ</h2><button type="button" id="shut" aria-label="Закрыть примеры работ"></button></div>
+  <p>Нажмите на фото: торт встанет на велюр, и его можно взять за основу.</p>
+  <div id="shelf"></div>
+  <div class="end"><p>Не нашли своё? Опишите словами, начнём с эскиза.</p><button class="pill" type="button" id="shelfOwn">Свой вариант</button></div>
 </div>
 
 <script src="js/config.js"></script>

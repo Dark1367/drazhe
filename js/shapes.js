@@ -27,19 +27,53 @@ const Shapes={
     const S=L.tall?Math.round(strays*.42):strays,{take,rest}=this.spread(ids,S,R),lost=[];
     for(const i of take){const r=P.r[i];let ok=false;for(let t=0;t<40&&!ok;t++){let x,y,q;
         if(near&&R()<near.p){const a=R()*TAU,d=near.r0+(near.r1-near.r0)*R()**1.7;x=near.x+Math.cos(a)*d;y=near.y+Math.sin(a)*d*near.k;q=cam.pr(x,y)}else{q=[mix(L.sx0,L.sx1,R()),mix(L.sy0,L.sy1,R())];[x,y]=cam.un(q[0],q[1])}
-        if(!free(q[0],q[1],r+8)||(solid||[]).some(b=>Math.hypot(b[0]-x,b[1]-y)<b[2]+r+4))continue;if(clear(x,y,r,(near?6:15)*L.U)&&!(L.balls||[]).some(b=>Math.hypot(b[0]-x,b[1]-y)<b[2]*.72+r)){f.x[i]=x;f.y[i]=y;f.z[i]=r;f.kind[i]=2;g.add(i,x,y);ok=true}}if(!ok)lost.push(i)}
+        if(!free(q[0],q[1],r+8)||(solid||[]).some(b=>b.length>3?Math.abs(b[0]-x)<b[2]+r+4&&Math.abs(b[1]-y)<b[3]+r+4:Math.hypot(b[0]-x,b[1]-y)<b[2]+r+4))continue;if(clear(x,y,r,(near?6:15)*L.U)&&!(L.balls||[]).some(b=>Math.hypot(b[0]-x,b[1]-y)<b[2]*.72+r)){f.x[i]=x;f.y[i]=y;f.z[i]=r;f.kind[i]=2;g.add(i,x,y);ok=true}}if(!ok)lost.push(i)}
     let out=[...rest,...lost].sort((p,q)=>p-q);
     if(heap&&L.heap&&out.length>20){const[hx,hy,m0,dir]=L.heap,m=Math.min(out.length,m0),c=this.spread(out,m,R);let A=0;for(const i of c.take)A+=Math.PI*P.r[i]**2;const wet=(L.balls||[]).filter(b=>Math.hypot(b[0]-hx,b[1]-hy)<320*L.U),hr=Math.sqrt(4*(A*1.32+wet.reduce((q,b)=>q+b[2]*b[2]*.55,0))/Math.PI),s=3*L.U;
       const q=new Field(dir<0?hx-hr*1.15:hx-20,hy-hr*1.15,dir<0?hx+20:hx+hr*1.15,hy+20,s).by((x,y)=>{const a=Math.atan2(y-hy,x-hx);let v=hr*(1+.07*Math.sin(a*5+1)+.05*Math.sin(a*11))-Math.hypot(x-hx,y-hy);for(const b of wet)v=Math.min(v,Math.hypot(x-b[0],y-b[1])-b[2]*.42);return v});
       const a=pack(q,P.r,c.take,f,R,{gap:.4*L.U,tries:5,loose:2});for(const i of a.done)f.kind[i]=3;out=[...c.rest,...a.rest]}
     for(const i of out){const e=R(),x=mix(-L.cw*.62,L.cw*.62,e),y=cam.un(0,L.cy1+40)[1]+20+R()*160;f.x[i]=x;f.y[i]=y;f.z[i]=P.r[i];f.kind[i]=9}},
-  // узор на столе вокруг торта. pts: центры; kind: кольцо, корона, сердце
-  floor(L,o){const f=P.form(),R=rng(o.seed||5),s=3*Math.max(L.U,.6),U=L.U,room=P.unit*U*U;let F;
-    if(o.kind==='heart'){const w=o.r*o.wide,m=w*1.25;F=new Field(o.x-m,o.y-m,o.x+m,o.y+m,s).draw(g=>{heart(g,o.x,o.y+w*.10,w,w*1.06);g.fill();g.globalCompositeOperation='destination-out';g.beginPath();g.arc(o.x,o.y,o.r+7*U,0,TAU);g.fill();g.globalCompositeOperation='source-over'})}
-    else{const C=o.at||[[o.x,o.y,o.r]],m=o.band*2.4,x0=Math.min(...C.map(c=>c[0]-c[2]))-m,x1=Math.max(...C.map(c=>c[0]+c[2]))+m,y0=Math.min(...C.map(c=>c[1]-c[2]))-m,y1=Math.max(...C.map(c=>c[1]+c[2]))+m;
-      F=new Field(x0,y0,x1,y1,s).by((x,y)=>{let b=-1e6;for(const c of C){const d=Math.hypot(x-c[0],y-c[1]),a=Math.atan2(y-c[1],x-c[0]);let w=o.band;if(o.kind==='crown'){const t=Math.abs((a/TAU*14+100)%1*2-1);w=o.band*(.42+1.75*t)}const v=Math.min(d-c[2]-6*U,c[2]+6*U+w-d)*(o.kind==='crown'?.86:1);let hit=v;for(const e of C)if(e!==c)hit=Math.min(hit,Math.hypot(x-e[0],y-e[1])-e[2]-4*U);b=Math.max(b,hit)}return b})}
-    const a=pack(F,P.r,P.order,f,R,{gap:.25*U,stop:P.n*.86}),nu=Math.min(a.rest.length,Math.round(a.done.length*(o.upper??.32))),mid=this.spread(a.rest,nu,R),left=pile(F,P.r,a.done,mid.take,f,R,P.grid,{depth:6*U});
-    this.finish(L,f,[...left,...mid.rest].sort((p,q)=>p-q),R,{strays:o.strays??130,heap:false,near:{x:o.x,y:o.y,r0:o.r*1.25,r1:o.r*3.4,k:1,p:.55},solid:o.solid});return f},
+  // узор на столе вокруг торта. kind: какой рисунок, band: ширина, poly: контур, если торт не круглый
+  floor(L,o){const f=P.form(),R=rng(o.seed||5),s=3*Math.max(L.U,.6),U=L.U,room=P.unit*U*U*.84;let F,b=o.band;
+    // жемчуга всегда одинаково, поэтому слишком большой узор ужимаем, пока его не хватит на весь
+    for(let t=0;t<4;t++){F=this.motif(o,b,U,s,rng((o.seed||5)+90));const a=F.area();if(a<=room||o.kind==='heart')break;b*=clamp(room/a*.95,.55,.95)}
+    // мелкому рисунку нужен мелкий жемчуг, иначе он теряет очертания
+    const fat=F.fine||1e3,big=P.order.filter(i=>P.r[i]>fat),fit=P.order.filter(i=>P.r[i]<=fat),a=pack(F,P.r,fit,f,R,{gap:.25*U,stop:P.n*.86}),nu=Math.min(a.rest.length,Math.round(a.done.length*(o.upper??.32))),mid=this.spread(a.rest,nu,R),left=[...pile(F,P.r,a.done,mid.take,f,R,P.grid,{depth:6*U}),...big];
+    // часть рисунка, которой положен свой цвет: лучи, планеты, капли
+    if(F.far)for(let i=0;i<P.n;i++)if(f.kind[i]<2)f.zone[i]=F.far(f.x[i],f.y[i])?1:0;
+    this.finish(L,f,[...left,...mid.rest].sort((p,q)=>p-q),R,{strays:o.strays??130,heap:false,keep:o.keep,near:{x:o.x,y:o.y,r0:o.r*1.25,r1:o.r*3.4,k:1,p:.55},solid:o.solid});return f},
+  motif(o,b,U,s,R){const{x,y,r,kind}=o,g0=7*U;
+    if(kind==='six'){const C=o.at,m=b*2.4,x0=Math.min(...C.map(c=>c[0]-c[2]))-m,x1=Math.max(...C.map(c=>c[0]+c[2]))+m,y0=Math.min(...C.map(c=>c[1]-c[2]))-m,y1=Math.max(...C.map(c=>c[1]+c[2]))+m;
+      return new Field(x0,y0,x1,y1,s).by((X,Y)=>{let v=-1e6;for(const c of C){const d=Math.hypot(X-c[0],Y-c[1]);let hit=Math.min(d-c[2]-6*U,c[2]+6*U+b-d);for(const e of C)if(e!==c)hit=Math.min(hit,Math.hypot(X-e[0],Y-e[1])-e[2]-4*U);v=Math.max(v,hit)}return v})}
+    if(kind==='ring')return new Field(x-r-b-20*U,y-r-b-20*U,x+r+b+20*U,y+r+b+20*U,s).by((X,Y)=>{const d=Math.hypot(X-x,Y-y);return Math.min(d-r-g0,r+g0+b-d)});
+    const P0=o.poly,m=kind==='heart'?r*o.wide*1.25:r+b*3+34*U,box=P0?[Math.min(...P0.map(p=>p[0]))-b-g0-6*U,Math.min(...P0.map(p=>p[1]))-b-g0-6*U,Math.max(...P0.map(p=>p[0]))+b+g0+6*U,Math.max(...P0.map(p=>p[1]))+b+g0+6*U]:[x-m,y-m,x+m,y+m],F=new Field(...box,s);
+    const tri=(a,n)=>Math.abs((a/TAU*n+100)%1*2-1),at=(a,d)=>[x+Math.cos(a)*d,y+Math.sin(a)*d];
+    F.draw(g=>{const path=q=>{g.beginPath();q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath()},disc=(p,d)=>{g.beginPath();g.arc(p[0],p[1],d,0,TAU);g.fill()},star=w=>{const q=[];for(let i=0;i<540;i++){const a=i/540*TAU;q.push(at(a,r+g0+w(a)))}path(q);g.fill()},cut=f=>{g.globalCompositeOperation='destination-out';f();g.globalCompositeOperation='source-over'},hole=()=>cut(()=>disc([x,y],r+g0));g.lineJoin=g.lineCap='round';
+      switch(kind){
+        case'heart':{const w=r*o.wide;heart(g,x,y+w*.10,w,w*1.06);g.fill();hole();break}
+        case'contour':path(P0);g.lineWidth=2*(g0+b);g.stroke();cut(()=>{path(P0);g.fill();g.lineWidth=2*g0;g.stroke()});break;
+        case'crown':star(a=>b*(.42+1.75*tri(a,14)));hole();break;
+        case'fan':star(a=>b*(.50+.95*tri(a,26)));hole();break;
+        case'gear':star(a=>b*(.72+1.0*clamp(.5+2.6*Math.cos(a*12),0,1)));hole();break;
+        case'lace':star(a=>b*(.62+.95*Math.pow(Math.abs(Math.sin(a*8)),.75)));hole();cut(()=>{for(let i=0;i<16;i++)disc(at((i+.5)/16*TAU,r+g0+b*.82),b*.21)});break;
+        case'sun':{star(()=>b*.46);hole();const n=20,d0=r+g0+b*.46+9*U;for(let i=0;i<n;i++){const a=i/n*TAU,w=TAU/n*.31,d1=d0+b*(i%2?1.05:1.75);path([at(a-w,d0),at(a-w*.72,mix(d0,d1,.55)),at(a,d1),at(a+w*.72,mix(d0,d1,.55)),at(a+w,d0)]);g.fill()}break}
+        case'orbit':{[[.30,.26,.2,5.5],[1.02,.18,2.6,5.2],[1.78,.13,4.4,4.9]].forEach(([d,w,a,l])=>{g.lineWidth=b*w;g.beginPath();g.arc(x,y,r+g0+b*d,a,a+l);g.stroke()});for(const[a,d,q]of o.planets)disc(at(a,r+g0+b*d),b*q);break}
+        case'hearts':{const n=11,h=(r+b)*Math.PI/n*.80;F.fine=h*.125;for(let i=0;i<n;i++){const a=(i+.5)/n*TAU,p=at(a,r+g0+h*1.10);g.save();g.translate(...p);g.rotate(a+Math.PI/2);heart(g,0,0,h,h*1.02);g.fill();g.restore()}break}
+        case'splash':{star(a=>b*(.62+.16*Math.sin(a*7)));hole();for(let i=0;i<15;i++){const a=(i+R()*.5)/15*TAU,l=b*(1.0+1.0*R()),w=b*(.13+.07*R());g.lineWidth=w*2;g.beginPath();g.moveTo(...at(a,r+g0+b*.3));g.lineTo(...at(a+.03,r+g0+l));g.stroke();disc(at(a+.03,r+g0+l),w*1.75);if(R()<.6)disc(at(a+.05,r+g0+l+b*(.45+.2*R())),w*(.9+R()*.4))}break}
+        case'swirl':{const n=12;star(()=>b*.40);hole();for(let i=0;i<n;i++)for(let t=0;t<=1;t+=.02){const a=i/n*TAU+t*.50;disc(at(a,r+g0+b*.30+t*b*1.55),b*mix(.42,.10,t))}cut(()=>disc([x,y],r+g0));break}
+      }
+      // рядом стоят мелкие детали, под ними узора нет
+      if(o.near?.length)cut(()=>{for(const q of o.near)disc([q[0],q[1]],q[2])})});
+    F.far=kind==='sun'?(X,Y)=>Math.hypot(X-x,Y-y)>r+g0+b*.46+4*U:kind==='orbit'?(X,Y)=>o.planets.some(([a,d,q])=>{const p=at(a,r+g0+b*d);return Math.hypot(X-p[0],Y-p[1])<b*q+1}):kind==='splash'?(X,Y)=>Math.hypot(X-x,Y-y)>r+g0+b*.80:null;return F},
+  // эскиз торта ниткой жемчуга: для своего варианта
+  sketch(L,cx,cy,w){const f=P.form(),R=rng(67),U=L.U,s=2.6*Math.max(U,.62),t=clamp(w*.030,8*Math.max(U,.7),17*U),X=u=>cx+u*w,Y=v=>cy+v*w;
+    const line=(g,q)=>{g.beginPath();q.forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));g.stroke()},wave=(a,b,y,n,h)=>{const q=[];for(let i=0;i<=n*14;i++){const u=i/(n*14);q.push([a+(b-a)*u,y+h*Math.abs(Math.sin(u*n*Math.PI))])}return q};
+    const F=new Field(X(-.62),Y(-.66),X(.62),Y(.56),s).draw(g=>{g.lineJoin=g.lineCap='round';g.lineWidth=t;line(g,[[-.54,.45],[.54,.45]]);line(g,[[-.42,.45],[-.42,.10],[.42,.10],[.42,.45]]);line(g,[[-.26,.10],[-.26,-.20],[.26,-.20],[.26,.10]]);line(g,wave(-.42,.42,.115,6,.075));line(g,wave(-.26,.26,-.185,4,.07));for(const u of[-.13,0,.13]){line(g,[[u,-.20],[u,-.37]]);g.beginPath();g.ellipse(X(u),Y(-.465),t*.62,t*1.05,0,0,TAU);g.fill()}for(const u of[-.28,-.14,0,.14,.28]){g.beginPath();g.arc(X(u),Y(.33),t*.70,0,TAU);g.fill()}});
+    const a=pack(F,P.r,P.order.filter(i=>P.r[i]<t*.52),f,R,{gap:.2*U,edge:.96,tries:90}),big=P.order.filter(i=>P.r[i]>=t*.52);
+    for(const i of a.done){const v=(f.y[i]-cy)/w;f.c[i]=v<-.39?GOLD:v>.27&&v<.40&&Math.abs(f.x[i]-cx)<w*.36?REDP:v>.105&&v<.20||v>-.19&&v<-.11?ROSE:P.sd[i]<.9?WHITE:SILVER}
+    f.box={x0:X(-.56),x1:X(.56),y0:Y(-.55),y1:Y(.47)};this.finish(L,f,[...big,...a.rest].sort((p,q)=>p-q),R,{strays:90,heap:true,keep:[]});return f},
+  // весь жемчуг у краёв: середина свободна под фотографии
+  aside(L,keep){const f=P.form(),R=rng(77);this.finish(L,f,P.order.slice(),R,{strays:150,heap:true,keep});return f},
   // торт в разрезе: слои снизу вверх, верхний стекает потёками, на нём горки крема
   slice(L,cx,cy,w,h,layers){const f=P.form(),R=rng(11),U=L.U,s=2.7*Math.max(U,.62),x0=cx-w/2,y1=cy+h/2,sum=layers.reduce((q,l)=>q+l.h,0),edge=[0];for(const l of layers)edge.push(edge[edge.length-1]+l.h/sum*h);
     const n=layers.length,rad=Math.min(24*U,h*.09),under=edge[n-1]-edge[n-2],drip=x=>{const q=(x-x0)/w*7.6+.1,k=Math.floor(q),t=q-k,hs=Math.abs(Math.sin(k*12.9898)*43758.5453)%1;return(.30+.58*hs)*under*Math.pow(Math.max(0,Math.sin(t*Math.PI)),.62)};
@@ -78,7 +112,7 @@ const Shapes={
     for(let q=0;q<rows;q++){const col=[WHITE,ROSE,GOLD][q%3],pick=big.slice(p).sort((a,b)=>P.r1[b]-P.r1[a]);for(let k=0;k<n;k++){const a=x0+w*k,S=sag*(1-q*.30),Y=y,step=t=>[a+w*t,Y+S*4*t*(1-t)];let t=0,last=null;while(t<=1&&pick.length){const i=pick.shift(),r=P.r[i];p++;const[x,yy]=step(t);if(last&&Math.hypot(x-last[0],yy-last[1])<last[2]+r-.3){let g=0;while(t<=1&&g++<60){t+=.006;const[X,Z]=step(t);if(Math.hypot(X-last[0],Z-last[1])>=last[2]+r-.2)break}}if(t>1){pick.unshift(i);p--;break}const[X,Z]=step(t);f.x[i]=X;f.y[i]=Z;f.z[i]=r;f.kind[i]=1;f.zone[i]=200+q;f.c[i]=(k+q)%2&&q!==2?WHITE:col;last=[X,Z,r]}}}
     const rest=[];for(let i=0;i<P.n;i++)if(f.kind[i]>1)rest.push(i);this.finish(L,f,rest,R,{strays:46,heap:true});return f},
   heartForm(L,cx,cy,w){const f=P.form(),R=rng(31),s=2.8*Math.max(L.U,.62),F=new Field(cx-w*.6,cy-w*.6,cx+w*.6,cy+w*.6,s).draw(g=>{heart(g,cx,cy,w/2,w*.52);g.fill()});
-    const a=pack(F,P.r,P.order,f,R,{gap:.22*L.U}),nu=Math.min(a.rest.length,Math.round(a.done.length*.34)),mid=this.spread(a.rest,nu,R),left=pile(F,P.r,a.done,mid.take,f,R,P.grid,{depth:7*L.U});for(let i=0;i<P.n;i++)if(f.kind[i]<2){const q=R();f.c[i]=q<.40?ROSE:q<.82?WHITE:q<.93?GOLD:SILVER}
+    const a=pack(F,P.r,P.order,f,R,{gap:.22*L.U}),nu=Math.min(a.rest.length,Math.round(a.done.length*.34)),mid=this.spread(a.rest,nu,R),left=pile(F,P.r,a.done,mid.take,f,R,P.grid,{depth:7*L.U});for(let i=0;i<P.n;i++)if(f.kind[i]<2){const q=R();f.c[i]=q<.40?ROSE:q<.82?WHITE:q<.93?GOLD:SILVER}f.box={x0:cx-w*.53,x1:cx+w*.53,y0:cy-w*.50,y1:cy+w*.52};
     this.finish(L,f,[...left,...mid.rest].sort((p,q)=>p-q),R,{strays:80,heap:true});return f}
 };
 // сердце полушириной a и полувысотой b вокруг точки

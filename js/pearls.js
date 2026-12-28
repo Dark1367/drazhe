@@ -3,7 +3,7 @@
 const lin=h=>[1,3,5].map(i=>{const c=parseInt(h.slice(i,i+2),16)/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4});
 // цвет, металл, шероховатость, перламутр
 const PAL=[['#fff3ea',0,.08,1],['#ffb0ba',0,.09,1],['#e9ecf2',1,.05,0],['#f3bd58',1,.07,0],['#c80d20',0,.07,.35],['#7ea2d6',.62,.34,.5],['#e6a6d3',.55,.34,.6],['#f0b64f',.96,.17,0]].map(([h,m,r,l])=>({rgb:lin(h),m,r,l}));
-const WHITE=0,ROSE=1,SILVER=2,GOLD=3,REDP=4,BLUE=5,LILAC=6,SATIN=7,OWN=255;
+const WHITE=0,ROSE=1,SILVER=2,GOLD=3,REDP=4,BLUE=5,LILAC=6,SATIN=7,OWN=65535;
 const paint=(hex,m=0,r=.09,l=.8)=>PAL.push({rgb:lin(hex),m,r,l})-1;
 const outBack=(t,s=1.35)=>1+(s+1)*(t-1)**3+s*(t-1)**2,inOut=t=>t*t*(3-2*t);
 
@@ -17,12 +17,12 @@ const P={
     this.grid=new Grid(n);this.c1.set(this.col);this.order=Array.from({length:n},(_,i)=>i);this.unit=this.r1.reduce((s,r)=>s+Math.PI*r*r,0)},
   scale(U){this.U=U;for(let i=0;i<this.n;i++)this.r[i]=this.r1[i]*U;this.hand.r=27*Math.max(U,.8)},
   setCol(A,i,p){const k=i*6;A[k]=p.rgb[0];A[k+1]=p.rgb[1];A[k+2]=p.rgb[2];A[k+3]=p.m;A[k+4]=p.r;A[k+5]=p.l},
-  form(){const n=this.n;return{x:new Float32Array(n),y:new Float32Array(n),z:new Float32Array(n),c:new Uint8Array(n).fill(OWN),zone:new Uint8Array(n),kind:new Uint8Array(n).fill(9)}},
+  form(){const n=this.n;return{x:new Float32Array(n),y:new Float32Array(n),z:new Float32Array(n),c:new Uint16Array(n).fill(OWN),zone:new Uint8Array(n),kind:new Uint8Array(n).fill(9)}},
   // Места раздаём внутри групп близкого размера: сначала каждая берёт ближайшее, потом соседи меняются, если так ближе обоим
   match(f){const n=this.n,W=22,X=this.x,Y=this.y,fx=f.x,fy=f.y,to=new Int32Array(n),used=new Uint8Array(n),D=(i,j)=>{const u=X[i]-fx[j],v=Y[i]-fy[j];return Math.sqrt(u*u+v*v)};
     for(let s=0;s<n;s+=W){const e=Math.min(n,s+W);for(let i=s;i<e;i++){let b=-1,bd=1e18;for(let j=s;j<e;j++)if(!used[j]){const u=X[i]-fx[j],v=Y[i]-fy[j],d=u*u+v*v;if(d<bd){bd=d;b=j}}used[b]=1;to[i]=b}
       for(let p=0;p<2;p++)for(let i=s;i<e;i++)for(let k=i+1;k<e;k++){const a=to[i],b=to[k];if(D(i,b)+D(k,a)<D(i,a)+D(k,b)-.5){to[i]=b;to[k]=a}}}
-    const g={...f,x:new Float32Array(n),y:new Float32Array(n),z:new Float32Array(n),c:new Uint8Array(n),zone:new Uint8Array(n),kind:new Uint8Array(n)};
+    const g={...f,x:new Float32Array(n),y:new Float32Array(n),z:new Float32Array(n),c:new Uint16Array(n),zone:new Uint8Array(n),kind:new Uint8Array(n)};
     for(let i=0;i<n;i++){const j=to[i];g.x[i]=fx[j];g.y[i]=fy[j];g.z[i]=f.z[j]+(f.kind[j]===0?this.r[i]-this.r[j]:0);g.c[i]=f.c[j];g.zone[i]=f.zone[j];g.kind[i]=f.kind[j]}return g},
   // Назначает перелёт. how(i,f) возвращает {type,at,T,...}; без how всё встаёт на место сразу
   to(f,how){const now=this.time;for(let i=0;i<this.n;i++){this.hx[i]=f.x[i];this.hy[i]=f.y[i];this.hz[i]=f.z[i];this.zone[i]=f.zone[i];this.kind[i]=f.kind[i];this.aw[i]=0;
@@ -71,7 +71,7 @@ const P={
     for(let it=0;it<3;it++)for(let i=0;i<n;i++)if(aw[i]){const calm=smooth(.5,1.5,now-ht[i]);if(calm>=1)continue;const A=g.cx(x[i]),B=g.cy(y[i]);
       for(let v=B>0?B-1:0;v<=B+1&&v<g.ny;v++)for(let u=A>0?A-1:0;u<=A+1&&u<g.nx;u++)for(let j=g.head[v*g.nx+u];j>=0;j=g.next[j]){if(j===i)continue;const dz=z[i]-z[j],m=r[i]+r[j],q=m*m-dz*dz;if(q<=0)continue;const dx=x[i]-x[j],dy=y[i]-y[j],d2=dx*dx+dy*dy;if(d2>=q||d2<1e-6)continue;const d=Math.sqrt(d2),o=(Math.sqrt(q)-d)*(1-calm);if(o<.12)continue;
         if(!aw[j]){if(o>.7){aw[j]=1;ht[j]=ht[i]-.05}else{x[i]+=dx/d*o*.8;y[i]+=dy/d*o*.8;continue}}const wi=r[j]*r[j]/(r[i]*r[i]+r[j]*r[j]);x[i]+=dx/d*o*wi;y[i]+=dy/d*o*wi;x[j]-=dx/d*o*(1-wi);y[j]-=dy/d*o*(1-wi)}}
-    for(let i=0;i<n;i++)if(aw[i]){if(h.on){const dx=x[i]-h.x,dy=y[i]-h.y,q=h.r+r[i],d2=dx*dx+dy*dy;if(d2<q*q){const d=Math.sqrt(d2)||.01;x[i]+=dx/d*(q-d);y[i]+=dy/d*(q-d);ht[i]=now}}for(const s of this.solids){const dx=x[i]-s.x,dy=y[i]-s.y,q=s.r+r[i],d=Math.hypot(dx,dy);if(d<q&&d>0){x[i]+=dx/d*(q-d);y[i]+=dy/d*(q-d)}}}
+    for(let i=0;i<n;i++)if(aw[i]){if(h.on){const dx=x[i]-h.x,dy=y[i]-h.y,q=h.r+r[i],d2=dx*dx+dy*dy;if(d2<q*q){const d=Math.sqrt(d2)||.01;x[i]+=dx/d*(q-d);y[i]+=dy/d*(q-d);ht[i]=now}}for(const s of this.solids){const dx=x[i]-s.x,dy=y[i]-s.y;if(s.h){const p=s.w+r[i]-Math.abs(dx),q=s.h+r[i]-Math.abs(dy);if(p>0&&q>0){if(p<q)x[i]+=dx<0?-p:p;else y[i]+=dy<0?-q:q}continue}const q=s.r+r[i],d=Math.hypot(dx,dy);if(d<q&&d>0){x[i]+=dx/d*(q-d);y[i]+=dy/d*(q-d)}}}
     this.awake=live;return live},
   // строка данных для видеокарты
   row(A,o,i){const k=i*6,c=this.col;A[o]=this.x[i];A[o+1]=this.y[i];A[o+2]=this.z[i]+this.zb[i];A[o+3]=this.r[i];A[o+4]=c[k];A[o+5]=c[k+1];A[o+6]=c[k+2];A[o+7]=c[k+3];A[o+8]=c[k+4];A[o+9]=c[k+5];A[o+10]=this.gl[i];A[o+11]=this.sd[i]}
@@ -79,15 +79,17 @@ const P={
 
 // Большие шары: золотой ведёт гостя по сценам, остальные украшают углы
 class Ball{
-  constructor(r,c){this.r=this.r0=r;this.c=c;this.x=this.y=0;this.z=r;this.q=[];this.glow=0}
+  constructor(r,c){this.r=this.r0=r;this.c=c;this.x=this.y=0;this.z=r;this.q=[];this.glow=0;this.was=c;this.dye=1}
+  // новый цвет проступает за полсекунды
+  tint(c){if(c===this.c)return;this.was=this.dye>.5?this.c:this.was;this.c=c;this.dye=P.still?1:0}
   put(x,y,r=this.r){this.x=x;this.y=y;this.r=this.r1=r;this.z=r+(this.dip||0);this.q=[]}
   // hops: [{x,y,h,T,r,wait}]
   go(...hops){if(P.still){const h=hops[hops.length-1];this.put(h.x,h.y,h.r??this.r);this.z=this.r+(h.z||0);return this}this.q=hops.map(h=>({...h}));return this}
   // катится по столу
   roll(x,y,T=1.1,r=this.r1||this.r,wait=0){return this.go({x,y,h:0,T,r,wait,roll:1})}
-  step(dt){const h=this.q[0];if(this.glow>0)this.glow=Math.max(0,this.glow-dt*1.8);if(!h)return this.glow>0;
+  step(dt){const h=this.q[0],dye=this.dye<1;if(dye)this.dye=Math.min(1,this.dye+dt/.6);if(this.glow>0)this.glow=Math.max(0,this.glow-dt*1.8);if(!h)return this.glow>0||dye;
     if(h.wait>0){h.wait-=dt;return true}if(h.t===undefined){h.t=0;h.x0=this.x;h.y0=this.y;h.z0=this.z;h.r0=this.r;h.r??=this.r}
     h.t=Math.min(1,h.t+dt/h.T);const u=h.t,s=h.roll?inOut(u):h.ease?inOut(u):u,r=mix(h.r0,h.r,inOut(u)),z1=h.r+(h.z||0);this.x=mix(h.x0,h.x,s);this.y=mix(h.y0,h.y,s);this.r=this.r1=r;this.z=mix(h.z0,z1,h.hold?inOut(u):u)+4*(h.h||0)*u*(1-u);
     if(u>=1){this.z=z1;this.q.shift();if(h.hit)h.hit(this)}return true}
-  row(A,o){const p=PAL[this.c];A[o]=this.x;A[o+1]=this.y;A[o+2]=this.z;A[o+3]=this.r;A[o+4]=p.rgb[0];A[o+5]=p.rgb[1];A[o+6]=p.rgb[2];A[o+7]=p.m;A[o+8]=p.r;A[o+9]=p.l;A[o+10]=this.glow*.25;A[o+11]=.5}
+  row(A,o){const p=PAL[this.c],w=PAL[this.was],k=this.dye,m=(a,b)=>a+(b-a)*k;A[o]=this.x;A[o+1]=this.y;A[o+2]=this.z;A[o+3]=this.r;A[o+4]=m(w.rgb[0],p.rgb[0]);A[o+5]=m(w.rgb[1],p.rgb[1]);A[o+6]=m(w.rgb[2],p.rgb[2]);A[o+7]=m(w.m,p.m);A[o+8]=m(w.r,p.r);A[o+9]=m(w.l,p.l);A[o+10]=this.glow*.25;A[o+11]=.5}
 }

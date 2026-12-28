@@ -58,8 +58,8 @@ float sun(vec3 d,float r){float t=dot(d,uL);if(t<=0.)return 0.;float w=.17*t+.5,
 void main(){vec3 d=vP.xyz-vec3(vG,0.);float r=vP.w,l=dot(d,d),a=r*r*max(vP.z,0.)/(l*sqrt(l)+.001);
  o=vec4(sun(d,r)*.96,clamp(a*1.05,0.,1.),vE*sun(d-vec3(0.,0.,7.*uM.z),r)*.9,.20*exp(-dot(d.xy,d.xy)/(r*r*5.8))*(1.-smoothstep(0.,60.,vP.z-r)));}`;
 // тень торта: цилиндр, из которого вытянута мягкая полоса
-const CAST_V=`in vec2 aQ;uniform vec4 uA,uB;out vec2 vG;void main(){vec2 S=uL.xy/-uL.z*(uB.x+uB.y);vec2 lo=min(uA.xy,uA.xy+S),hi=max(uA.xy,uA.xy+S);vec2 m=(lo+hi)*.5,h=(hi-lo)*.5+uA.z*1.5+60.;vG=m+aQ*h;gl_Position=clip(proj(vec3(vG,0.)).xy);}`;
-const CAST_F=`uniform vec4 uA,uB;in vec2 vG;out vec4 o;void main(){vec2 S=uL.xy/-uL.z,a=uA.xy+S*uB.y,b=a+S*uB.x,ab=b-a,q=vG-a;q.y*=uA.w;ab.y*=uA.w;float t=clamp(dot(q,ab)/max(dot(ab,ab),1.),0.,1.),d=length(q-ab*t)-uA.z,s=5.+uB.y*.30+uB.x*.22*t+3.;
+const CAST_V=`in vec2 aQ;uniform vec4 uA,uB;out vec2 vG;void main(){vec2 S=uL.xy/-uL.z*(uB.x+uB.y);vec2 lo=min(uA.xy,uA.xy+S),hi=max(uA.xy,uA.xy+S);vec2 m=(lo+hi)*.5,h=(hi-lo)*.5+max(uA.z,uB.w)*1.5+60.;vG=m+aQ*h;gl_Position=clip(proj(vec3(vG,0.)).xy);}`;
+const CAST_F=`uniform vec4 uA,uB;in vec2 vG;out vec4 o;void main(){vec2 S=uL.xy/-uL.z,a=uA.xy+S*uB.y,b=a+S*uB.x,ab=b-a,q=vG-a;q.y*=uA.w;ab.y*=uA.w;if(uB.w>0.){vec2 k=abs(q-ab*.5)-vec2(uA.z,uB.w)+10.;float e=length(max(k,0.))+min(max(k.x,k.y),0.)-10.,w=5.+uB.y*.30;vec2 j=abs(vG-uA.xy)-vec2(uA.z,uB.w);float n=length(max(j,0.))+min(max(j.x,j.y),0.);o=vec4((1.-smoothstep(-w,w,e))*uB.z*.85/(1.+uB.y*.0022),(1.-smoothstep(-4.,15.,n))*uB.z*exp(-uB.y*.012)*.6,0.,0.);return;}float t=clamp(dot(q,ab)/max(dot(ab,ab),1.),0.,1.),d=length(q-ab*t)-uA.z,s=5.+uB.y*.30+uB.x*.22*t+3.;
  float c=(1.-smoothstep(-s,s,d))*(1.-.30*t)*uB.z/(1.+uB.y*.0022);vec2 u=vG-uA.xy;u.y*=uA.w;float e=length(u)-uA.z,g=(1.-smoothstep(-uA.z*.10,uA.z*.34,e))*uB.z*exp(-uB.y*.012)*.72;o=vec4(c*.88,g,0.,0.);}`;
 
 // ---- жемчуг, металл и большие шары: четырёхугольник, в котором посчитан шар
@@ -95,7 +95,7 @@ void main(){float d=length(vQ),a=1.-smoothstep(1.-vE.x,1.+vE.x,d);if(a<.004)disc
 
 // ---- фотография торта: стоит на велюре вертикально
 const CAKE_V=`in vec2 aQ;uniform vec4 uA,uB,uC;out vec2 vT;out vec2 vS;void main(){vec3 c=proj(vec3(uA.xyz));vec2 u=aQ*.5+.5;vT=vec2(uC.z>.5?1.-u.x:u.x,u.y);vec2 q=(u-uB.xy)*uB.zw*c.z*vec2(2.-uA.w,uA.w);float s=sin(uC.x),k=cos(uC.x);vS=c.xy+vec2(q.x*k-q.y*s,q.x*s+q.y*k);gl_Position=clip(vS);}`;
-const CAKE_F=`uniform sampler2D uT;uniform vec4 uB,uC;in vec2 vT,vS;out vec4 o;void main(){vec4 t=texture(uT,vT,-.4);if(t.a<.004)discard;float b=(vS.x+vS.y*.18-uM.y)/70.;t.rgb+=t.a*(.12+t.rgb*.35)*exp(-b*b)*.30;t.rgb=min(vec3(t.a),t.rgb*vec3(1.09,1.065,1.055))*mix(.80,1.,smoothstep(1.02,.86,vT.y));o=t*uC.y;}`;
+const CAKE_F=`uniform sampler2D uT;uniform vec4 uB,uC;in vec2 vT,vS;out vec4 o;void main(){vec4 t=texture(uT,vT,-.4);if(uC.w>0.){vec2 q=abs(vT-.5)*uB.zw-uB.zw*.5+uC.w;float e=length(max(q,0.))+min(max(q.x,q.y),0.)-uC.w;t*=1.-smoothstep(-.8,.4,e);}if(t.a<.004)discard;float b=(vS.x+vS.y*.18-uM.y)/70.;t.rgb+=t.a*(.12+t.rgb*.35)*exp(-b*b)*.30;t.rgb=min(vec3(t.a),t.rgb*vec3(1.09,1.065,1.055))*(uC.w>0.?1.:mix(.80,1.,smoothstep(1.02,.86,vT.y)));o=t*uC.y;}`;
 
 // ---- след руки и искры
 const STROKE_V=`in vec2 aQ;uniform vec4 uA,uTrA;uniform float uR;out vec2 vG;void main(){vec2 lo=min(uA.xy,uA.zw)-uR,hi=max(uA.xy,uA.zw)+uR;vG=mix(lo,hi,aQ*.5+.5);gl_Position=vec4(vG/uTrA.xy*2.,0.,1.);}`;
@@ -127,10 +127,12 @@ function init(){
   return ok=true}
 // картинки берём через fetch: так их можно положить в текстуру в любой рамке
 async function load(k,url,o={}){let im;try{const r=await fetch(url);if(!r.ok)throw 0;im=await createImageBitmap(await r.blob(),{premultiplyAlpha:o.mask?'none':'premultiply',colorSpaceConversion:'none'})}catch(e){im=new Image;im.src=url;await im.decode()}
-  tex[k]={im,o,w:im.width||im.naturalWidth,h:im.height||im.naturalHeight,t:null,bmp:!(im instanceof HTMLImageElement)};if(ok)up(k);return tex[k]}
+  tex[k]={im,o,w:im.width||im.naturalWidth,h:im.height||im.naturalHeight,t:null,use:performance.now(),bmp:!(im instanceof HTMLImageElement)};if(ok)up(k);return tex[k]}
 function up(k){const T=tex[k],o=T.o;T.t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,T.t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!T.bmp&&!o.mask);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,T.im);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.generateMipmap(gl.TEXTURE_2D);
   const w=o.mask?gl.REPEAT:gl.CLAMP_TO_EDGE;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,w);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,w);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x&&o.mask)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,4)}
+// оставляет в памяти нужные картинки и ещё несколько последних
+function trim(keep,max){const old=Object.keys(tex).filter(k=>k!=='velour'&&!keep.has(k)).sort((a,b)=>tex[a].use-tex[b].use);while(old.length>max){const k=old.shift(),T=tex[k];if(T.t)gl.deleteTexture(T.t);T.im?.close?.();delete tex[k]}}
 function resize(w,h,d){W=w;H=h;dpr=d;cv.width=Math.round(w*d);cv.height=Math.round(h*d);if(!ok)return;const s=Math.min(d,1.25);drop(sh);drop(tr);sh=target(Math.round(w*s),Math.round(h*s),gl.RGBA8);tr=target(Math.round(w*.4),Math.round(h*.4),gl.R8);api.trail=[w*1.6,h*1.6]}
 function use(k,S){const q=P[k];gl.useProgram(q.p);const u=q.u;
   if(u.uCam)gl.uniform4f(u.uCam,Math.cos(S.cam.a),Math.sin(S.cam.a),S.cam.d,S.cam.k);if(u.uScr)gl.uniform4f(u.uScr,W,H,S.cam.x,S.cam.y);if(u.uPar)gl.uniform4f(u.uPar,S.par[0],S.par[1],Math.cos(S.cam.r),Math.sin(S.cam.r));
@@ -148,14 +150,14 @@ function draw(S,data,n,cakes,stars,strokes,fade){if(!ok)return;let u;
   gl.blendEquation(gl.FUNC_ADD);gl.bindBuffer(gl.ARRAY_BUFFER,inst);if(!buf||buf<data.byteLength){buf=data.byteLength;gl.bufferData(gl.ARRAY_BUFFER,buf,gl.DYNAMIC_DRAW)}gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,n*12);
   gl.bindFramebuffer(gl.FRAMEBUFFER,sh.f);gl.viewport(0,0,sh.w,sh.h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.blendFuncSeparate(gl.ONE_MINUS_DST_COLOR,gl.ONE,gl.ONE,gl.ONE);
   use('shadow',S);rows(0);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n);lone();
-  if(cakes.length){u=use('cast',S);for(const c of cakes)if(c.al>0&&c.rx){gl.uniform4f(u.uA,c.x,c.y,c.rx,c.ry||1);gl.uniform4f(u.uB,c.tall,c.z,c.al,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}
+  if(cakes.length){u=use('cast',S);for(const c of cakes)if(c.al>0&&c.rx){gl.uniform4f(u.uA,c.x,c.y,c.rx,c.ry||1);gl.uniform4f(u.uB,c.tall,c.z,c.al,c.hh||0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}
   // велюр
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.disable(gl.BLEND);u=use('ground',S);bind(0,tex.velour.t);bind(1,sh.t);bind(2,tr.t);gl.uniform1i(u.uVel,0);gl.uniform1i(u.uSh,1);gl.uniform1i(u.uTr,2);gl.uniform1f(u.uTile,S.tile);gl.uniform4fv(u.uGr,S.grid);gl.uniform1fv(u.uDp,S.dimples);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   // шары и торты по порядку
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);let at=0;
   const balls=to=>{if(to>at){const u=use('ball',S);gl.uniform1i(u.uSh,1);rows(at);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,to-at);lone();at=to}};
-  for(const c of cakes){balls(c.at);const T=tex[c.img];if(!T||!T.t||c.al<=0)continue;u=use('cake',S);bind(0,T.t);gl.uniform1i(u.uT,0);gl.uniform4f(u.uA,c.x,c.y,c.z,c.sq);gl.uniform4f(u.uB,c.ax,c.ay,c.w,c.h);gl.uniform4f(u.uC,c.rot||0,c.al,c.flip?1:0,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+  for(const c of cakes){balls(c.at);const T=tex[c.img];if(!T||!T.t||c.al<=0)continue;u=use('cake',S);bind(0,T.t);gl.uniform1i(u.uT,0);gl.uniform4f(u.uA,c.x,c.y,c.z,c.sq);gl.uniform4f(u.uB,c.ax,c.ay,c.w,c.h);gl.uniform4f(u.uC,c.rot||0,c.al,c.flip?1:0,c.card||0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
   balls(n);
   if(stars.length){gl.blendFunc(gl.ONE,gl.ONE);use('star',S);gl.bindBuffer(gl.ARRAY_BUFFER,star);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(stars),gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,0,0);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,stars.length/4);lone()}
 }
-const api={init,load,resize,draw,tex,trail:[1,1],dirty:false,get ok(){return ok},cv};return api})();
+const api={init,load,trim,resize,draw,tex,trail:[1,1],dirty:false,get ok(){return ok},cv};return api})();
