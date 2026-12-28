@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Торты на заказ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Торты на заказ: выберите возраст, торт, вкус, число гостей и свободный день.">
+<meta name="theme-color" content="#c40d1e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c40d1e'/%3E%3CradialGradient id='g' cx='.36' cy='.3' r='.8'%3E%3Cstop stop-color='%23fffbe8'/%3E%3Cstop offset='.35' stop-color='%23ffd37a'/%3E%3Cstop offset='1' stop-color='%23a4671a'/%3E%3C/radialGradient%3E%3Ccircle cx='16' cy='16' r='9.5' fill='url(%23g)'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/velour.webp" as="fetch" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-tone="light">
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="track" aria-hidden="true"></div>
+
+<div id="app">
+  <header>
+    <button class="name" id="home" type="button"><b data-cfg="name">Имя Фамилия</b> <span data-cfg="what">торты на заказ</span></button>
+    <button class="pill small" id="book" type="button">Занять дату</button>
+  </header>
+
+  <main>
+    <section class="sc" data-nav="Возраст">
+      <h1 class="words">Торт начинается с цифры</h1>
+      <p class="up">Сколько исполняется? Наберите число, и жемчужины его сложат. Дальше выберем торт, вкус и день.</p>
+      <div class="row up">
+        <div class="step" role="group" aria-label="Возраст">
+          <button type="button" id="less" aria-label="На год меньше"></button>
+          <output id="age" aria-live="off">7 лет</output>
+          <button type="button" id="more" aria-label="На год больше"></button>
+        </div>
+        <button class="pill next" type="button">Подобрать торт</button>
+      </div>
+    </section>
+
+    <section class="sc" data-nav="Торт">
+      <h2 class="words" id="workTitle">Торт на 7 лет</h2>
+      <p class="up" id="workText">Мусс в розовом велюре, шары и заяц из шоколада. Вместо семёрки будет ваша цифра.</p>
+      <div class="thumbs up" id="thumbs" role="group" aria-label="Работы"></div>
+      <div class="row up"><button class="pill next" type="button">Хочу похожий</button></div>
+    </section>
+
+    <section class="sc" data-nav="Вкус">
+      <h2 class="words" id="tasteTitle">Фисташка и малина</h2>
+      <p class="up" id="tasteText">Фисташковый бисквит, малина с кислинкой и мусс на белом шоколаде.</p>
+      <div class="tastes up" id="tastes" role="group" aria-label="Вкусы"></div>
+      <div class="row up"><button class="pill next" type="button">Беру этот вкус</button></div>
+    </section>
+
+    <section class="sc" data-nav="Гости">
+      <h2 class="words" id="guestTitle">12 гостей, значит 2,4 кг</h2>
+      <p class="up">Считаю по <span id="grams">200</span> граммов на человека. Золотой кусок ваш.</p>
+      <div class="up range">
+        <input type="range" id="guests" min="4" max="60" step="1" value="12" aria-label="Сколько будет гостей">
+        <div class="ends"><span>4 гостя</span><span>60 гостей</span></div>
+      </div>
+      <div class="row up"><button class="pill next" type="button">Узнать, кто печёт</button><p class="price"><b id="price">6 960 ₽</b><small id="priceNote">2 900 ₽ за килограмм, цена для примера</small></p></div>
+    </section>
+
+    <section class="sc" data-nav="Кондитер">
+      <h2 class="words">Торт делает один человек</h2>
+      <p class="up">Вы переписываетесь с тем, кто печёт, собирает и украшает. Поэтому на один день только один заказ.</p>
+      <ul class="deal up">
+        <li>Эскиз до начала работы</li>
+        <li>Фото торта перед выдачей</li>
+        <li>Состав и срок годности на коробке</li>
+      </ul>
+      <div class="row up"><button class="pill next" type="button">Посмотреть свободные дни</button><p class="price"><small id="left">В январе свободно 12 дней</small></p></div>
+    </section>
+
+    <section class="sc" data-nav="Дата">
+      <h2 class="words">Положите золотую бусину на свой день</h2>
+      <p class="up"><span id="calText" aria-live="polite">Где лунка засыпана, день уже занят.</span> <span class="sample" id="calNote">Занятость для примера.</span></p>
+      <div class="row up"><button class="pill next" type="button" id="take">Занять 20 февраля</button></div>
+    </section>
+
+    <section class="sc" data-nav="Заявка">
+      <h2 class="words" id="orderTitle">Занимаем 20 февраля</h2>
+      <div class="sum up" id="sum" role="group" aria-label="Ваш заказ"></div>
+      <form class="up" id="form" novalidate>
+        <label>Как вас зовут<input id="who" name="who" autocomplete="name" maxlength="60" placeholder="Марина"></label>
+        <label>Телефон или ник<input id="contact" name="contact" autocomplete="tel" maxlength="60" placeholder="@marina"></label>
+        <button class="pill" type="submit">Отправить заявку</button>
+        <p class="err" id="err" role="alert"></p>
+      </form>
+      <div class="done" id="done" hidden>
+        <p id="doneText"></p>
+        <div class="row"><a class="pill" id="tg" href="#" target="_blank" rel="noopener" hidden>Открыть Telegram</a><button class="pill" type="button" id="copy">Скопировать текст</button><button class="link" type="button" id="again">Изменить заказ</button></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="stage" id="layers" aria-hidden="true"></div>
+  <div class="stage" id="cal"><div class="week" id="week" aria-hidden="true"></div><div id="days" role="group" aria-label="Свободные дни"></div><div class="month" id="month"><b id="monthName">Февраль 2027</b><button class="link" type="button" id="prev">Январь</button><button class="link" type="button" id="nextM">Март</button></div></div>
+
+  <nav id="nav" aria-label="Шаги заказа"></nav>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/pack.js"></script>
+<script src="js/gl.js"></script>
+<script src="js/pearls.js"></script>
+<script src="js/shapes.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
