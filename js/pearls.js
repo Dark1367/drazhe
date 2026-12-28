@@ -34,7 +34,7 @@ const P={
     this.busy=1},
   wave(x,y,A,L=260,v=900,delay=0){if(this.still)return;this.waves.push({x,y,A,L,v,t:-delay})},
   fly(i,now){const t=(now-this.t0[i])/this.T[i];if(t<0)return;
-    if(!this.go[i]){this.go[i]=1;this.sx[i]=this.x[i];this.sy[i]=this.y[i];this.sz[i]=this.z[i];this.c0.set(this.col.subarray(i*6,i*6+6),i*6);
+    if(!this.go[i]){this.go[i]=1;this.sx[i]=this.x[i];this.sy[i]=this.y[i];this.sz[i]=this.z[i];for(let q=i*6;q<i*6+6;q++)this.c0[q]=this.col[q];
       if(this.ty[i]===3){let q=Math.atan2(this.sy[i]-this.b[i],this.sx[i]-this.a[i]),e=Math.atan2(this.ey[i]-this.b[i],this.ex[i]-this.a[i]);while(e<q+this.c[i])e+=TAU;this.c[i]=q;this.lT[i]=e}}
     const sx=this.sx[i],sy=this.sy[i],sz=this.sz[i],ex=this.ex[i],ey=this.ey[i],ez=this.hz[i],H=this.H[i],a=this.a[i],b=this.b[i],c=this.c[i],d=this.d[i],u1=Math.min(t,1);let x=ex,y=ey,z=ez;
     if(t<1)switch(this.ty[i]){
@@ -44,9 +44,6 @@ const P={
         const s=1-(1-t)**2.4;x=mix(ex+a,ex,s);y=mix(ey+b,ey,s);break}
       case 3:{const e=inOut(t),q=mix(c,this.lT[i],mix(e,1-(1-t)**2.2,.35)),r0=Math.hypot(sx-a,sy-b),r1=Math.hypot(ex-a,ey-b),r=mix(r0,r1,e)+d*Math.sin(Math.PI*t);x=a+Math.cos(q)*r;y=b+Math.sin(q)*r;z=mix(sz,ez,e)+H*Math.sin(Math.PI*t)**2;break}
       case 4:{const A=.46,B=.40,s=inOut(Math.min(1,t/A)),q=t<B?0:outBack(Math.min(1,(t-B)/(1-B)*1.12),a),off=c*(1-q);x=mix(sx,ex+off,s);y=mix(sy,ey,s);z=mix(sz,ez,s)+H*4*s*(1-s)+(t>B?10*this.U*(1-smooth(.62,.80,t)):10*this.U*s);break}
-      case 5:{const N=d; // через горлышко a,b
-        if(t<N){const u=t/N,e=u**1.55,k=1-e,mx=mix(sx,a,.72),my=b-(150+60*this.sd[i])*this.U;x=k*k*sx+2*k*e*mx+e*e*a;y=k*k*sy+2*k*e*my+e*e*b;z=mix(sz,ez+H,Math.min(1,e*1.6))}
-        else{const u=(t-N)/(1-N),f=Math.min(1,u/.86),q=.30*f+.70*f*f;x=mix(a,ex,inOut(f));y=mix(b,ey,q);z=mix(ez+H,ez,f)+(u>.86?7*this.U*Math.sin(Math.PI*(u-.86)/.14):0)}break}
       case 6:{const L=.80;if(t<L){const u=t/L,e=1-(1-u)**1.5,k=1-e,p1=k*k*k,p2=3*k*k*e,p3=3*k*e*e,p4=e*e*e;x=p1*sx+p2*(sx+a)+p3*(ex+a*c)+p4*ex;y=p1*sy+p2*(sy+b)+p3*(ey+b*c)+p4*ey;z=mix(sz,ez,u)+4*H*u*(1-u)}
         else{const u=(t-L)/(1-L);z=ez+Math.min(26,H*.07)*4*u*(1-u)}break}}
     const lt=this.lt[i];let done=t>=1;if(lt&&this.ty[i]!==3){const q=now<lt?0:outBack(Math.min(1,(now-lt)/this.lT[i]),1.1);x+=this.ox[i]*q;y+=this.oy[i]*q;done=done&&now>=lt+this.lT[i]}

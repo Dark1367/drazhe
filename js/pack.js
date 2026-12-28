@@ -1,7 +1,11 @@
 'use strict';
 // Укладка. Набор жемчужин всегда один и тот же, меняется только форма, в которую он ложится.
+// Этот файл, pearls.js и shapes.js работают и на странице, и в отдельном потоке (forge.js).
 const TAU=Math.PI*2,clamp=(x,a,b)=>x<a?a:x>b?b:x,mix=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+// камера с наклоном a и расстоянием D: un переводит точку экрана на стол, pr обратно
+const camera=(a,D,k=1)=>{const c=Math.cos(a),s=Math.sin(a);return{a,k,un(x,y){x/=k;y/=k;const q=y*D/(c*D+y*s);return[x*(D-q*s)/D,q]},pr(x,y,z=0){const q=D/(D-y*s-z*c)*k;return[x*q,(y*c-z*s)*q,q]}}};
 
 // Поле формы: для каждого узла сетки расстояние до края (внутри больше нуля) и номер зоны
 class Field{
@@ -10,7 +14,7 @@ class Field{
   // форма формулой: f(x,y,k) возвращает расстояние
   by(f){for(let j=0,k=0;j<this.ny;j++)for(let i=0;i<this.nx;i++,k++)this.d[k]=f(this.x0+i*this.step,this.y0+j*this.step,k);return this}
   // форма рисунком: draw(ctx) рисует в координатах сцены
-  draw(draw){const c=Field.cv||(Field.cv=document.createElement('canvas'));c.width=this.nx;c.height=this.ny;const g=c.getContext('2d',{willReadFrequently:true}),s=1/this.step;
+  draw(draw){const c=Field.cv||(Field.cv=typeof document==='undefined'?new OffscreenCanvas(8,8):document.createElement('canvas'));c.width=this.nx;c.height=this.ny;const g=c.getContext('2d',{willReadFrequently:true}),s=1/this.step;
     g.setTransform(s,0,0,s,-this.x0*s,-this.y0*s);g.fillStyle=g.strokeStyle='#000';draw(g);
     const a=g.getImageData(0,0,this.nx,this.ny).data,n=this.nx*this.ny,f=new Float64Array(n);for(let k=0;k<n;k++)f[k]=a[k*4+3]>127?1e12:0;
     edt(f,this.nx,this.ny);for(let k=0;k<n;k++)this.d[k]=f[k]>0?(Math.sqrt(f[k])-.5)*this.step:-1e6;return this}

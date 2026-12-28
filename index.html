@@ -4,35 +4,35 @@
 <meta charset="utf-8">
 <title>Торты на заказ</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Торты на заказ: выберите возраст, торт, вкус, число гостей и свободный день.">
+<meta name="description" content="Торты на заказ: выберите возраст, торт, вкус и число гостей. Торт от начала до конца делает один человек.">
 <meta name="theme-color" content="#c40d1e">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Торты на заказ">
-<meta property="og:description" content="Выберите торт, вкус и свободный день. Торт делает один человек.">
+<meta property="og:description" content="Выберите торт, вкус и число гостей. Торт от начала до конца делает один человек.">
 <meta property="og:url" content="https://dark1367.github.io/drazhe/">
-<meta property="og:image" content="https://dark1367.github.io/drazhe/img/og.jpg">
+<meta property="og:image" content="https://dark1367.github.io/drazhe/img/og.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c40d1e'/%3E%3CradialGradient id='g' cx='.36' cy='.3' r='.8'%3E%3Cstop stop-color='%23fffbe8'/%3E%3Cstop offset='.35' stop-color='%23ffd37a'/%3E%3Cstop offset='1' stop-color='%23a4671a'/%3E%3C/radialGradient%3E%3Ccircle cx='16' cy='16' r='9.5' fill='url(%23g)'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/rubik.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="img/velour.webp" as="fetch" crossorigin>
-<link rel="stylesheet" href="css/style.css">
+<link rel="preload" href="img/s/velour.webp" as="fetch" crossorigin media="(max-device-width:520px),(max-device-height:520px)">
+<link rel="preload" href="img/velour.webp" as="fetch" crossorigin media="(min-device-width:521px) and (min-device-height:521px)">
+<link rel="stylesheet" href="css/style.css?v=2612281256">
 </head>
 <body data-tone="light">
 <canvas id="gl" aria-hidden="true"></canvas>
-<div id="track" aria-hidden="true"></div>
 
 <div id="app">
   <header>
     <button class="name" id="home" type="button"><b data-cfg="name">Имя Фамилия</b> <span data-cfg="what">торты на заказ</span></button>
     <a class="tel" href="tel:+7" data-tel><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.2 2.2 8 6.1 6.6 8.2c.9 2 2.9 4 5 5.1l2.2-1.5 4 2.9c-.3 2-1.9 3.300-3.8 3.1C8 17 3 12 2.2 6 2 4.1 3.3 2.5 5.2 2.2Z"/></svg><span data-cfg="phone">+7 .....</span></a>
     <button class="link" id="headWorks" type="button">Примеры работ</button>
-    <button class="pill small" id="book" type="button">Занять дату</button>
+    <button class="pill small" id="book" type="button">Заказать торт</button>
   </header>
 
   <main>
-    <section class="sc" data-nav="Возраст">
+    <section class="sc s-age">
       <h1 class="words">Торт начинается с цифры</h1>
       <p class="up">Наберите, сколько исполняется, и жемчужины сложат число.</p>
       <div class="row up">
@@ -46,83 +46,74 @@
       <div class="links up"><button class="link" type="button" id="toWorks">Примеры работ</button><button class="link" type="button" id="noAge">Повод без цифры</button></div>
     </section>
 
-    <section class="sc" data-nav="Торт">
-      <h2 class="words" id="workTitle">Торт на 7 лет</h2>
-      <p class="up" id="workText">Мусс в розовом велюре, шары и заяц из шоколада. Вместо семёрки будет ваша цифра.</p>
+    <section class="sc s-cake">
+      <h2 class="words">Торт на 7 лет</h2>
+      <p class="up text">Мусс в розовом велюре, шары и заяц из шоколада. Вместо семёрки будет ваша цифра.</p>
       <label class="own up" id="ownCake" hidden>Каким он будет<textarea id="idea" rows="2" maxlength="300" placeholder="Футбольное поле, цифра 10 и имя Миша"></textarea></label>
       <div class="thumbs up" id="thumbs" role="group" aria-label="Работы"></div>
       <div class="row up"><button class="pill next" type="button" id="takeWork">Хочу похожий</button><button class="pill ghost" type="button" id="ownWork" aria-pressed="false">Свой вариант</button></div>
     </section>
 
-    <section class="sc" data-nav="Вкус">
-      <h2 class="words" id="tasteTitle">Шоколад и карамель</h2>
-      <p class="up" id="tasteLine"><span id="tasteText">Тёмный бисквит, шоколадный крем, карамель с орехом и хрустящее безе внутри.</span> <button class="link inline" type="button" id="peek">Показать настоящий разрез</button></p>
+    <section class="sc s-taste">
+      <h2 class="words">Шоколад и карамель</h2>
+      <p class="up line"><span class="text">Тёмный бисквит, шоколадный крем, карамель с орехом и хрустящее безе внутри.</span> <button class="link inline" type="button" id="peek">Показать настоящий разрез</button></p>
       <label class="own up" id="ownTaste" hidden>Какая начинка нужна<textarea id="wish" rows="2" maxlength="300" placeholder="Банан и карамель, без орехов"></textarea></label>
       <div class="tastes up" id="tastes" role="group" aria-label="Вкусы"></div>
       <div class="row up"><button class="pill next" type="button" id="takeTaste">Беру этот вкус</button><button class="pill ghost" type="button" id="ownFlavour" aria-pressed="false">Свой вкус</button></div>
     </section>
 
-    <section class="sc" data-nav="Гости">
-      <h2 class="words" id="guestTitle">12 гостей, значит 2,4 кг</h2>
+    <section class="sc s-guests">
+      <h2 class="words">12 гостей, значит 2,4 кг</h2>
       <p class="up">Считаю по <span id="grams">200</span> граммов на человека. Золотой кусок ваш.</p>
       <div class="up range">
         <input type="range" id="guests" min="4" max="60" step="1" value="12" aria-label="Сколько будет гостей">
         <div class="ends"><span>4 гостя</span><span>60 гостей</span></div>
       </div>
-      <div class="row up"><button class="pill next" type="button">Узнать, кто печёт</button><p class="price"><b id="price">6 960 ₽</b><small id="priceNote">2 900 ₽ за килограмм, цена для примера</small></p></div>
+      <div class="row up"><button class="pill next" type="button">Заказать торт</button><p class="price"><b id="price">6 960 ₽</b><small id="priceNote">2 900 ₽ за килограмм, цена для примера</small></p></div>
     </section>
 
-    <section class="sc" data-nav="Кондитер">
-      <h2 class="words">Торт делает один человек</h2>
-      <p class="up">Вы переписываетесь с тем, кто печёт, собирает и украшает. Поэтому на один день только один заказ.</p>
-      <ul class="deal up">
-        <li>Эскиз до начала работы</li>
-        <li>Фото торта перед выдачей</li>
-        <li>Состав и срок годности на коробке</li>
-      </ul>
-      <div class="row up"><button class="pill next" type="button">Посмотреть свободные дни</button><p class="price"><small id="left">В январе свободно 12 дней</small></p></div>
-    </section>
-
-    <section class="sc" data-nav="Дата">
-      <h2 class="words">Положите золотую бусину на свой день</h2>
-      <p class="up"><span id="calText" aria-live="polite">Где лунка засыпана, день уже занят.</span> <span class="sample" id="calNote">Занятость для примера.</span></p>
-      <div class="row up"><button class="pill next" type="button" id="take">Занять 20 февраля</button></div>
-    </section>
-
-    <section class="sc" data-nav="Заявка">
-      <h2 class="words" id="orderTitle">Занимаем 20 февраля</h2>
+    <section class="sc s-order">
+      <h2 class="words">Заказываем торт</h2>
       <div class="sum up" id="sum" role="group" aria-label="Ваш заказ"></div>
       <form class="up" id="form" novalidate>
         <label>Как вас зовут<input id="who" name="who" autocomplete="name" maxlength="60" placeholder="Марина"></label>
         <label>Телефон или ник<input id="contact" name="contact" autocomplete="tel" maxlength="60" placeholder="@marina"></label>
         <p class="err" id="err" role="alert"></p>
-        <div class="row"><button class="pill" type="submit">Отправить заявку</button><a class="call" href="tel:+7" data-tel><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.2 2.2 8 6.1 6.6 8.2c.9 2 2.9 4 5 5.1l2.2-1.5 4 2.9c-.3 2-1.9 3.300-3.8 3.1C8 17 3 12 2.2 6 2 4.1 3.3 2.5 5.2 2.2Z"/></svg><span>Или позвоните<b data-cfg="phone">+7 .....</b></span></a></div>
+        <ul class="deal">
+          <li>Дату и детали обсудим в переписке</li>
+          <li>Фото торта пришлю перед выдачей</li>
+        </ul>
+        <div class="row"><button class="pill" type="submit" id="send">Отправить заявку</button><a class="call" href="tel:+7" data-tel><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.2 2.2 8 6.1 6.6 8.2c.9 2 2.9 4 5 5.1l2.2-1.5 4 2.9c-.3 2-1.9 3.300-3.8 3.1C8 17 3 12 2.2 6 2 4.1 3.3 2.5 5.2 2.2Z"/></svg><span class="long">Или позвоните<b data-cfg="phone">+7 .....</b></span><span class="short">Позвонить</span></a></div>
       </form>
       <div class="done" id="done" hidden>
         <p id="doneText"></p>
-        <div class="row"><a class="pill" id="tg" href="#" target="_blank" rel="noopener" hidden>Открыть Telegram</a><button class="pill" type="button" id="copy">Скопировать текст</button><button class="link" type="button" id="again">Изменить заказ</button></div>
+        <div class="row"><a class="pill" href="tel:+7" data-tel id="ring">Позвонить</a><button class="link" type="button" id="again">Изменить заказ</button></div>
       </div>
     </section>
   </main>
 
   <div class="stage" id="layers" aria-hidden="true"></div>
-  <div class="stage" id="cal"><div class="week" id="week" aria-hidden="true"></div><div id="days" role="group" aria-label="Свободные дни"></div><div class="month" id="month"><b id="monthName">Февраль 2027</b><button class="link" type="button" id="prev">Январь</button><button class="link" type="button" id="nextM">Март</button></div></div>
 
   <nav id="nav" aria-label="Шаги заказа"></nav>
 </div>
 
 <div id="works" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="worksTitle" hidden>
   <div class="top"><h2 id="worksTitle">Примеры работ</h2><button type="button" id="shut" aria-label="Закрыть примеры работ"></button></div>
-  <p>Нажмите на фото: торт встанет на велюр, и его можно взять за основу.</p>
+  <section class="maker" aria-labelledby="makerTitle">
+    <img src="img/s/hand.webp" width="680" height="668" alt="Рука кондитера с белой розой для торта" loading="lazy">
+    <h3 id="makerTitle">Торт от начала до конца делает один человек</h3>
+    <p>Вы переписываетесь с тем, кто печёт, собирает и украшает. На коробке будут состав и срок годности.</p>
+  </section>
+  <p class="how">Нажмите на фото: торт встанет на велюр, и его можно взять за основу.</p>
   <div id="shelf"></div>
-  <div class="end"><p>Не нашли своё? Опишите словами, начнём с эскиза.</p><button class="pill" type="button" id="shelfOwn">Свой вариант</button></div>
+  <div class="end"><p>Не нашли своё? Опишите словами, какой торт нужен.</p><button class="pill" type="button" id="shelfOwn">Свой вариант</button></div>
 </div>
 
-<script src="js/config.js"></script>
-<script src="js/pack.js"></script>
-<script src="js/gl.js"></script>
-<script src="js/pearls.js"></script>
-<script src="js/shapes.js"></script>
-<script src="js/main.js"></script>
+<script src="js/config.js?v=2612281256"></script>
+<script src="js/pack.js?v=2612281256"></script>
+<script src="js/gl.js?v=2612281256"></script>
+<script src="js/pearls.js?v=2612281256"></script>
+<script src="js/shapes.js?v=2612281256"></script>
+<script src="js/main.js?v=2612281256"></script>
 </body>
 </html>

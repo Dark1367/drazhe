@@ -25,25 +25,19 @@ float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return 
 `;
 const FULL=`in vec2 aQ;out vec2 vS;void main(){gl_Position=vec4(aQ,0.,1.);vS=vec2(aQ.x,-aQ.y)*uScr.xy*.5;}`;
 
-// ---- велюр: зерно, следы пальца, лунки календаря, тени
-const GROUND=`uniform sampler2D uVel,uSh,uTr;uniform vec4 uTrA,uGr;uniform float uDp[42],uTile;in vec2 vS;out vec4 o;
+// ---- велюр: зерно, следы пальца, тени
+const GROUND=`uniform sampler2D uVel,uSh,uTr;uniform vec4 uTrA;uniform float uTile;in vec2 vS;out vec4 o;
 void main(){vec2 p=unproj(vS),g=p/uTile;vec4 t=texture(uVel,g);float h=t.r;vec2 sl=(t.gb-.5)*2.+(texture(uVel,g*2.63+.19).gb-.5)*1.1;
  float lo=textureLod(uVel,g*.11+.37,3.).r+textureLod(uVel,g*.043+.71,4.).r-1.;
  // след: где прижали, там гладко
  vec2 tu=p/uTrA.xy+.5,e=uTrA.zw,gr=vec2(0.);float tr=0.;if(uN.y>0){tr=texture(uTr,tu).r;gr=vec2(texture(uTr,tu+vec2(e.x,0.)).r-texture(uTr,tu-vec2(e.x,0.)).r,texture(uTr,tu+vec2(0.,e.y)).r-texture(uTr,tu-vec2(0.,e.y)).r);}
- vec2 slope=sl*mix(.36,.11,min(1.,tr*1.3))-gr*1.5;float occ=1.,well=1.;
- // лунки
- if(uGr.w>0.){vec2 c=floor((p-uGr.xy)/uGr.z+.5);if(c.x>-.5&&c.x<6.5&&c.y>-.5&&c.y<5.5){float k=uDp[int(c.y)*7+int(c.x)];if(k>.001){vec2 q=p-uGr.xy-c*uGr.z;float d=length(q),x=d/uGr.w;vec2 u=q/max(d,.01);
-   float y=1.55*x*sqrt(x)*(1.-smoothstep(.90,1.04,x)),b=(x-1.085)/.075,ins=1.-smoothstep(.94,1.02,x);
-   slope=slope*mix(1.,.62,k*ins)+u*k*(y-exp(-b*b)*.62);
-   vec2 l=uL.xy/length(uL.xy);float w=dot(q,l),t=-w+sqrt(max(0.,w*w+uGr.w*uGr.w-d*d)),up=t*uL.z/length(uL.xy),dep=uGr.w*.62*(1.-x*x);
-   occ=mix(1.,mix(1.,mix(.72,1.,smoothstep(.1,1.,x)),ins),k);well=1.-k*ins*(1.-smoothstep(-.20,.22,(up-dep*k)/uGr.w))*.72;}}}
+ vec2 slope=sl*mix(.36,.11,min(1.,tr*1.3))-gr*1.5;
  vec3 n=normalize(vec3(-slope,1.));float nl=max(dot(n,uL),0.)/uL.z;
  float mist=uN.x>0?texture(uVel,g*3.1+.43).r:.5;vec3 base=ground(p,lo*1.1,clamp(h*.55+mist*.45,0.,1.));
  vec4 sh=texture(uSh,vec2(vS.x,-vS.y)/uScr.xy+.5);
  float shd=1.-sh.r*.70,ao=1.-min(1.,sh.g*1.02)*.80;
  float bar=exp(-pow((p.x+p.y*.18-uM.y)/170.,2.));
- float lit=(.36*occ+.64*nl*shd*well)*pool(vS)*(.86+.21*h)*(1.+lo*.08)*(1.+.30*bar*shd);
+ float lit=(.36+.64*nl*shd)*pool(vS)*(.86+.21*h)*(1.+lo*.08)*(1.+.30*bar*shd);
  vec3 c=base*lit;
  // ворс чуть светится против света, в тени цвет гуще
  c+=(base*.55+.045)*pow(clamp(1.-n.z,0.,1.),1.3)*.42*shd*pool(vS);
@@ -51,12 +45,18 @@ void main(){vec2 p=unproj(vS),g=p/uTile;vec4 t=texture(uVel,g);float h=t.r;vec2 
  o=vec4(srgb(c)+(hash(gl_FragCoord.xy)-.5)/255.,1.);}`;
 
 // ---- тени жемчужин. R тень от солнца, G прижатость к велюру, B тень летящих на лежащие, A теснота
-const SHADOW_V=`in vec2 aQ;in vec4 aP;out vec2 vG;flat out vec4 vP;flat out float vE;
-void main(){vec2 S=uL.xy/-uL.z*aP.z;float r=aP.w,w=.17*max(aP.z,0.);vec2 m=aP.xy+S*.5,h=abs(S)*.5+r*2.7+w*1.2;vG=m+aQ*h;vP=aP;vE=smoothstep(.25,1.1,(aP.z-r)/(5.*uM.z));vec3 c=proj(vec3(vG,0.));gl_Position=clip(c.xy);}`;
-const SHADOW_F=`in vec2 vG;flat in vec4 vP;flat in float vE;out vec4 o;
+// Чем выше жемчужина, тем шире и бледнее её тень. Рисовать тысячу таких пятен в полный размер дорого, а видно только их общую дымку.
+// Поэтому у стола тени чёткие, а всё, что взлетело выше uPs.z, ложится в маленький холст и потом растягивается
+const SHADOW_V=`in vec2 aQ;in vec4 aP;uniform vec4 uPs;out vec2 vG;flat out vec4 vP;flat out vec2 vE;
+void main(){float r=aP.w,z=max(aP.z,0.),e=smoothstep(uPs.y,uPs.z,z-r);vec2 S=uL.xy/-uL.z*z,m,h;
+ if(uPs.x<.5){m=aP.xy+S*.5;h=e<1.?abs(S)*.5+r*2.7+.204*z:vec2(0.);}
+ else{float w=.17*z/uL.z,q=w/r;m=aP.xy+S;h=vec2(e>0.&&q*q<440.?(r+w+.5)/uL.z:0.);}
+ vG=m+aQ*h;vP=aP;vE=vec2(smoothstep(.25,1.1,(aP.z-r)/(5.*uM.z)),uPs.x<.5?1.-e:e);gl_Position=h.x>0.?clip(proj(vec3(vG,0.)).xy):vec4(2.,2.,0.,1.);}`;
+const SHADOW_F=`uniform vec4 uPs;in vec2 vG;flat in vec4 vP;flat in vec2 vE;out vec4 o;
 float sun(vec3 d,float r){float t=dot(d,uL);if(t<=0.)return 0.;float w=.17*t+.5,q=.17*t/r;return(1.-smoothstep(r-w,r+w,length(d-uL*t)))/(1.+q*q*.55);}
-void main(){vec3 d=vP.xyz-vec3(vG,0.);float r=vP.w,l=dot(d,d),a=r*r*max(vP.z,0.)/(l*sqrt(l)+.001);
- o=vec4(sun(d,r)*.96,clamp(a*1.05,0.,1.),vE*sun(d-vec3(0.,0.,7.*uM.z),r)*.9,.20*exp(-dot(d.xy,d.xy)/(r*r*5.8))*(1.-smoothstep(0.,60.,vP.z-r)));}`;
+void main(){vec3 d=vP.xyz-vec3(vG,0.);float r=vP.w;if(uPs.x>.5){o=vec4(sun(d,r)*vE.y);return;}float l=dot(d,d),a=r*r*max(vP.z,0.)/(l*sqrt(l)+.001);
+ o=vec4(sun(d,r)*.96,clamp(a*1.05,0.,1.),vE.x*sun(d-vec3(0.,0.,7.*uM.z),r)*.9,.20*exp(-dot(d.xy,d.xy)/(r*r*5.8))*(1.-smoothstep(0.,60.,vP.z-r)))*vE.y;}`;
+const HAZE_F=`uniform sampler2D uT;in vec2 vS;out vec4 o;void main(){float f=texture(uT,vec2(vS.x,-vS.y)/uScr.xy+.5).r;o=vec4(f*.96,0.,f*.9,0.);}`;
 // тень торта: цилиндр, из которого вытянута мягкая полоса
 const CAST_V=`in vec2 aQ;uniform vec4 uA,uB;out vec2 vG;void main(){vec2 S=uL.xy/-uL.z*(uB.x+uB.y);vec2 lo=min(uA.xy,uA.xy+S),hi=max(uA.xy,uA.xy+S);vec2 m=(lo+hi)*.5,h=(hi-lo)*.5+max(uA.z,uB.w)*1.5+60.;vG=m+aQ*h;gl_Position=clip(proj(vec3(vG,0.)).xy);}`;
 const CAST_F=`uniform vec4 uA,uB;in vec2 vG;out vec4 o;void main(){vec2 S=uL.xy/-uL.z,a=uA.xy+S*uB.y,b=a+S*uB.x,ab=b-a,q=vG-a;q.y*=uA.w;ab.y*=uA.w;if(uB.w>0.){vec2 k=abs(q-ab*.5)-vec2(uA.z,uB.w)+10.;float e=length(max(k,0.))+min(max(k.x,k.y),0.)-10.,w=5.+uB.y*.30;vec2 j=abs(vG-uA.xy)-vec2(uA.z,uB.w);float n=length(max(j,0.))+min(max(j.x,j.y),0.);o=vec4((1.-smoothstep(-w,w,e))*uB.z*.85/(1.+uB.y*.0022),(1.-smoothstep(-4.,15.,n))*uB.z*exp(-uB.y*.012)*.6,0.,0.);return;}float t=clamp(dot(q,ab)/max(dot(ab,ab),1.),0.,1.),d=length(q-ab*t)-uA.z,s=5.+uB.y*.30+uB.x*.22*t+3.;
@@ -104,42 +104,50 @@ const FLAT_F=`uniform vec4 uA;out vec4 o;void main(){o=uA;}`;
 const STAR_V=`in vec2 aQ;in vec4 aP;out vec2 vQ;flat out float vA;void main(){vec3 c=proj(aP.xyz);vQ=aQ;vA=aP.w;gl_Position=clip(c.xy+aQ*(6.+22.*aP.w)*uM.z);}`;
 const STAR_F=`in vec2 vQ;flat in float vA;out vec4 o;void main(){vec2 q=abs(vQ);float d=length(vQ),s=exp(-q.x*26.)*exp(-q.y*3.4)+exp(-q.y*26.)*exp(-q.x*3.4)+exp(-d*d*42.)*1.1;s*=(1.-smoothstep(.55,1.,d))*vA;o=vec4(vec3(1.,.97,.90)*s,0.);}`;
 
-let P={},quad,inst,star,buf=null,sh=null,tr=null,W=1,H=1,dpr=1,vel=null,ok=false;const tex={};
+let P={},quad,inst,star,buf=null,sh=null,hz=null,tr=null,W=1,H=1,dpr=1,ok=false;const tex={},raf=()=>new Promise(requestAnimationFrame);
 const ATTR={aQ:0,aP:1,aC:2,aM:3};
-function prog(v,f){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,COMMON+v],[gl.FRAGMENT_SHADER,COMMON+f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);gl.attachShader(p,h);p[t]=h}
-  for(const k in ATTR)gl.bindAttribLocation(p,ATTR[k],k);gl.linkProgram(p);
-  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error((gl.getProgramInfoLog(p)||'')+(gl.getShaderInfoLog(p[gl.VERTEX_SHADER])||'')+(gl.getShaderInfoLog(p[gl.FRAGMENT_SHADER])||''));
-  const u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i),k=a.name.replace('[0]','');u[k]=gl.getUniformLocation(p,a.name)}return{p,u}}
+function link(v,f){const p=gl.createProgram(),s=[];for(const[t,q]of[[gl.VERTEX_SHADER,COMMON+v],[gl.FRAGMENT_SHADER,COMMON+f]]){const h=gl.createShader(t);gl.shaderSource(h,q);gl.compileShader(h);gl.attachShader(p,h);s.push(h)}
+  for(const k in ATTR)gl.bindAttribLocation(p,ATTR[k],k);gl.linkProgram(p);return{p,s,u:{}}}
+function check({p,s,u}){if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error((gl.getProgramInfoLog(p)||'')+s.map(h=>gl.getShaderInfoLog(h)||'').join(''));
+  const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i),k=a.name.replace('[0]','');u[k]=gl.getUniformLocation(p,a.name)}}
 function target(w,h,fmt){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,fmt,w,h);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
   const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);return{t,f,w,h}}
 const drop=t=>{if(t){gl.deleteTexture(t.t);gl.deleteFramebuffer(t.f)}};
 function setup(){
-  const link={ground:[FULL,GROUND],shadow:[SHADOW_V,SHADOW_F],cast:[CAST_V,CAST_F],ball:[BALL_V,BALL_F],cake:[CAKE_V,CAKE_F],stroke:[STROKE_V,STROKE_F],flat:[`in vec2 aQ;void main(){gl_Position=vec4(aQ,0.,1.);}`,FLAT_F],star:[STAR_V,STAR_F]};
-  P={};for(const k in link)P[k]=prog(...link[k]);
+  const all={ground:[FULL,GROUND],shadow:[SHADOW_V,SHADOW_F],haze:[FULL,HAZE_F],cast:[CAST_V,CAST_F],ball:[BALL_V,BALL_F],cake:[CAKE_V,CAKE_F],stroke:[STROKE_V,STROKE_F],flat:[`in vec2 aQ;void main(){gl_Position=vec4(aQ,0.,1.);}`,FLAT_F],star:[STAR_V,STAR_F]};
+  P={};for(const k in all)P[k]=link(...all[k]);
   quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
-  inst=gl.createBuffer();star=gl.createBuffer();for(let i=1;i<4;i++)gl.vertexAttribDivisor(i,1);
+  inst=gl.createBuffer();star=gl.createBuffer();buf=null;for(let i=1;i<4;i++)gl.vertexAttribDivisor(i,1);
   gl.disable(gl.DEPTH_TEST);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE)}
-function init(){
+async function init(){
   gl=cv.getContext('webgl2',{antialias:false,alpha:false,depth:false,stencil:false,powerPreference:'high-performance'});if(!gl)return false;
-  try{setup()}catch(e){console.error(e);return false}
+  try{setup();const x=gl.getExtension('KHR_parallel_shader_compile');if(x)for(let n=0;n<600&&Object.values(P).some(q=>!gl.getProgramParameter(q.p,x.COMPLETION_STATUS_KHR));n++)await raf();for(const k in P)check(P[k])}catch(e){console.error(e);return false}
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();ok=false});
-  cv.addEventListener('webglcontextrestored',()=>{sh=tr=null;for(const k in tex)tex[k].t=null;setup();for(const k in tex)up(k);ok=true;resize(W,H,dpr);api.dirty=true});
+  cv.addEventListener('webglcontextrestored',()=>{sh=hz=tr=null;setup();for(const k in P)check(P[k]);for(const k in tex)if(tex[k].t){tex[k].t=null;up(k)}ok=true;resize(W,H,dpr);api.dirty=true});
   return ok=true}
-// картинки берём через fetch: так их можно положить в текстуру в любой рамке
-async function load(k,url,o={}){let im;try{const r=await fetch(url);if(!r.ok)throw 0;im=await createImageBitmap(await r.blob(),{premultiplyAlpha:o.mask?'none':'premultiply',colorSpaceConversion:'none'})}catch(e){im=new Image;im.src=url;await im.decode()}
-  tex[k]={im,o,w:im.width||im.naturalWidth,h:im.height||im.naturalHeight,t:null,use:performance.now(),bmp:!(im instanceof HTMLImageElement)};if(ok)up(k);return tex[k]}
+// Первый кадр каждой программы видеокарта готовит дольше всего. Проходим их все до показа, пока холст невидим, и ждём, когда она закончит
+async function warm(S){if(!ok)return;const d=new Float32Array(24);d.set([0,0,2,2,1,1,1,0,.1,1,0,.5]);d.set([4,0,90,2,1,1,1,0,.1,1,0,.5],12);
+  draw(S,d,2,[{img:'velour',x:0,y:0,z:0,sq:1,ax:.5,ay:.5,w:4,h:4,al:.01,rx:3,tall:2,at:1}],[0,0,1,.01],[[0,0,1,1,3,0]],1);
+  const f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();for(let n=0;n<45;n++){await raf();if(gl.getSyncParameter(f,gl.SYNC_STATUS)===gl.SIGNALED)break}gl.deleteSync(f)}
+// Картинки берём через fetch: так их можно положить в текстуру в любой рамке. o.wait придерживает расшифровку до спокойного кадра,
+// decode подменяет main.js, чтобы она шла в отдельном потоке
+const plain=async(url,o,wait)=>{const r=await fetch(url);if(!r.ok)throw 0;const b=await r.blob();await wait?.();return createImageBitmap(b,o)};
+async function load(k,url,o={}){let im;try{im=await(o.mask?plain:api.decode)(url,{premultiplyAlpha:o.mask?'none':'premultiply',colorSpaceConversion:'none'},o.wait)}catch(e){im=new Image;im.src=url;await im.decode()}
+  tex[k]={im,o,t:null,use:performance.now(),bmp:!(im instanceof HTMLImageElement)};if(ok&&o.mask)up(k)}
 function up(k){const T=tex[k],o=T.o;T.t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,T.t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!T.bmp&&!o.mask);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,T.im);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.generateMipmap(gl.TEXTURE_2D);
   const w=o.mask?gl.REPEAT:gl.CLAMP_TO_EDGE;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,w);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,w);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x&&o.mask)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,4)}
 // оставляет в памяти нужные картинки и ещё несколько последних
-function trim(keep,max){const old=Object.keys(tex).filter(k=>k!=='velour'&&!keep.has(k)).sort((a,b)=>tex[a].use-tex[b].use);while(old.length>max){const k=old.shift(),T=tex[k];if(T.t)gl.deleteTexture(T.t);T.im?.close?.();delete tex[k]}}
-function resize(w,h,d){W=w;H=h;dpr=d;cv.width=Math.round(w*d);cv.height=Math.round(h*d);if(!ok)return;const s=Math.min(d,1.25);drop(sh);drop(tr);sh=target(Math.round(w*s),Math.round(h*s),gl.RGBA8);tr=target(Math.round(w*.4),Math.round(h*.4),gl.R8);api.trail=[w*1.6,h*1.6]}
+function trim(keep,max){const old=Object.keys(tex).filter(k=>k!=='velour'&&tex[k].t&&!keep.has(k)).sort((a,b)=>tex[a].use-tex[b].use);while(old.length>max){const k=old.shift(),T=tex[k];if(T.t)gl.deleteTexture(T.t);T.im?.close?.();delete tex[k]}}
+function resize(w,h,d){W=w;H=h;dpr=d;cv.width=Math.round(w*d);cv.height=Math.round(h*d);if(!ok)return;const s=Math.min(d,1.25);drop(sh);drop(hz);drop(tr);sh=target(Math.round(w*s),Math.round(h*s),gl.RGBA8);hz=target(Math.ceil(w/3),Math.ceil(h/3),gl.R8);tr=target(Math.round(w*.4),Math.round(h*.4),gl.R8);api.trail=[w*1.6,h*1.6]}
 function use(k,S){const q=P[k];gl.useProgram(q.p);const u=q.u;
   if(u.uCam)gl.uniform4f(u.uCam,Math.cos(S.cam.a),Math.sin(S.cam.a),S.cam.d,S.cam.k);if(u.uScr)gl.uniform4f(u.uScr,W,H,S.cam.x,S.cam.y);if(u.uPar)gl.uniform4f(u.uPar,S.par[0],S.par[1],Math.cos(S.cam.r),Math.sin(S.cam.r));
   if(u.uL)gl.uniform3fv(u.uL,S.sun);if(u.uK)gl.uniform3fv(u.uK,S.key);if(u.uM)gl.uniform4f(u.uM,S.time,S.sweep,S.U,dpr);if(u.uCol)gl.uniform3fv(u.uCol,S.col);if(u.uFr)gl.uniform4fv(u.uFr,S.front);if(u.uN)gl.uniform2i(u.uN,S.fronts,S.trail?1:0);if(u.uTrA)gl.uniform4f(u.uTrA,api.trail[0],api.trail[1],1/tr.w,1/tr.h);return u}
 const bind=(i,t)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)};
 function rows(from){gl.bindBuffer(gl.ARRAY_BUFFER,inst);for(let i=0;i<3;i++){gl.enableVertexAttribArray(i+1);gl.vertexAttribPointer(i+1,4,gl.FLOAT,false,48,from*48+i*16)}}
 const lone=()=>{for(let i=1;i<4;i++)gl.disableVertexAttribArray(i)};
+// высоты над столом, между которыми чёткая тень сменяется дымкой
+const LOW=14,HIGH=26;
 // S: камера, свет, цвета; data: шары по 12 чисел, от дальних к ближним; cakes: торты с местом в этом порядке
 function draw(S,data,n,cakes,stars,strokes,fade){if(!ok)return;let u;
   // след руки
@@ -148,11 +156,15 @@ function draw(S,data,n,cakes,stars,strokes,fade){if(!ok)return;let u;
   if(strokes.length){gl.blendEquation(gl.MAX);u=use('stroke',S);for(const s of strokes){gl.uniform4f(u.uA,s[0],s[1],s[2],s[3]);gl.uniform1f(u.uR,s[4]);gl.uniform1f(u.uV,s[5]);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}
   // тени
   gl.blendEquation(gl.FUNC_ADD);gl.bindBuffer(gl.ARRAY_BUFFER,inst);if(!buf||buf<data.byteLength){buf=data.byteLength;gl.bufferData(gl.ARRAY_BUFFER,buf,gl.DYNAMIC_DRAW)}gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,n*12);
-  gl.bindFramebuffer(gl.FRAMEBUFFER,sh.f);gl.viewport(0,0,sh.w,sh.h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.blendFuncSeparate(gl.ONE_MINUS_DST_COLOR,gl.ONE,gl.ONE,gl.ONE);
-  use('shadow',S);rows(0);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n);lone();
+  gl.clearColor(0,0,0,0);gl.blendFuncSeparate(gl.ONE_MINUS_DST_COLOR,gl.ONE,gl.ONE,gl.ONE);
+  let high=false;for(let i=0;i<n;i++)if(data[i*12+2]-data[i*12+3]>LOW){high=true;break}
+  if(high){gl.bindFramebuffer(gl.FRAMEBUFFER,hz.f);gl.viewport(0,0,hz.w,hz.h);gl.clear(gl.COLOR_BUFFER_BIT);u=use('shadow',S);gl.uniform4f(u.uPs,1,LOW,HIGH,0);rows(0);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n);lone()}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,sh.f);gl.viewport(0,0,sh.w,sh.h);gl.clear(gl.COLOR_BUFFER_BIT);
+  u=use('shadow',S);gl.uniform4f(u.uPs,0,LOW,HIGH,0);rows(0);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n);lone();
+  if(high){u=use('haze',S);bind(0,hz.t);gl.uniform1i(u.uT,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
   if(cakes.length){u=use('cast',S);for(const c of cakes)if(c.al>0&&c.rx){gl.uniform4f(u.uA,c.x,c.y,c.rx,c.ry||1);gl.uniform4f(u.uB,c.tall,c.z,c.al,c.hh||0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}
   // велюр
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.disable(gl.BLEND);u=use('ground',S);bind(0,tex.velour.t);bind(1,sh.t);bind(2,tr.t);gl.uniform1i(u.uVel,0);gl.uniform1i(u.uSh,1);gl.uniform1i(u.uTr,2);gl.uniform1f(u.uTile,S.tile);gl.uniform4fv(u.uGr,S.grid);gl.uniform1fv(u.uDp,S.dimples);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.disable(gl.BLEND);u=use('ground',S);bind(0,tex.velour.t);bind(1,sh.t);bind(2,tr.t);gl.uniform1i(u.uVel,0);gl.uniform1i(u.uSh,1);gl.uniform1i(u.uTr,2);gl.uniform1f(u.uTile,S.tile);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   // шары и торты по порядку
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);let at=0;
   const balls=to=>{if(to>at){const u=use('ball',S);gl.uniform1i(u.uSh,1);rows(at);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,to-at);lone();at=to}};
@@ -160,4 +172,4 @@ function draw(S,data,n,cakes,stars,strokes,fade){if(!ok)return;let u;
   balls(n);
   if(stars.length){gl.blendFunc(gl.ONE,gl.ONE);use('star',S);gl.bindBuffer(gl.ARRAY_BUFFER,star);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(stars),gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,0,0);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,stars.length/4);lone()}
 }
-const api={init,load,trim,resize,draw,tex,trail:[1,1],dirty:false,get ok(){return ok},cv};return api})();
+const api={init,warm,load,put:up,decode:plain,trim,resize,draw,tex,trail:[1,1],dirty:false,get ok(){return ok},cv};return api})();
