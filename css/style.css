@@ -164,7 +164,8 @@ h1:focus,h2:focus{outline:0}
   .sc,.sc:nth-child(6){left:20px;width:min(43vw,520px);padding:50px 0 12px}h1,h2,.sc:nth-child(6) h2{font-size:clamp(23px,8.4vh,42px)}h1+p,h2+p{margin-top:.5em}
   .row{margin-top:12px;gap:8px 12px}.pill{min-height:46px;padding:0 22px;font-size:16px}.step{min-height:46px}.step button{width:44px;height:44px}.num{font-size:16px;min-width:3.4em}
   .thumbs{margin-top:10px;gap:8px;width:min(100%,330px)}.more span{font-size:15px}.links{margin-top:4px}.own{margin-top:.5em;font-size:13px}textarea{margin-top:3px;padding:7px 14px;font-size:15px;border-radius:16px}#headWorks{font-size:15px;margin-right:16px}.range{margin-top:0;width:100%}.ends{margin-top:-8px;font-size:14px}.price b{font-size:22px}.price small,.sample{font-size:13px}
-  .tastes{margin-top:10px;gap:6px;max-width:100%}.tastes button{min-height:36px;gap:6px;padding:0 11px 0 7px;font-size:14px}.tastes button::before{width:16px;height:16px}.tastes .long{display:none}.tastes .short{display:inline}
+  .sc:nth-child(2) .row,.sc:nth-child(3) .row,form .row{flex-wrap:nowrap;gap:8px}.sc:nth-child(2) .pill,.sc:nth-child(3) .pill,form .pill{padding:0 14px;font-size:15px;white-space:nowrap}form .pill{min-height:46px;margin-right:6px}.call{gap:8px;white-space:nowrap}
+  .tastes{margin-top:10px;gap:6px;max-width:100%;display:grid;grid-template-columns:repeat(3,auto);justify-content:start}.tastes button{min-height:36px;gap:6px;padding:0 10px 0 7px;font-size:14px;white-space:nowrap}.tastes button::before{width:16px;height:16px}.tastes .long{display:none}.tastes .short{display:inline}
   .sum{display:block;margin-top:8px;max-width:none;line-height:1.5}.sum button{display:inline;min-height:0;padding:0;border-radius:0;background:none;font-size:15px;text-decoration:underline;text-underline-offset:.24em;text-decoration-color:var(--line)}.sum button:not(:last-child)::after{content:',\00a0';display:inline-block;white-space:pre}.tel{font-size:15px}.pill.small{margin-right:18px}body[data-scene='5'] :is(.tel,#headWorks){visibility:hidden}
   .deal{margin-top:8px;gap:3px}.deal li{gap:10px}.deal li::before{width:15px;height:15px}
   form{margin-top:2px;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:0 16px}form .row{grid-column:1/-1;margin-top:8px}.call{min-height:44px;font-size:13px}.call b{font-size:16px}.err{grid-column:1/-1;margin-top:4px;min-height:0;font-size:14px}form label{margin-top:4px;font-size:13px}form input{height:36px;font-size:17px}.done{margin-top:8px}.done .row{margin-top:12px}
@@ -172,15 +173,15 @@ h1:focus,h2:focus{outline:0}
   #nav{left:auto;right:16px;transform:none;width:44vw;bottom:-16px}#nav button{font-size:0}
 }
 
-@media(min-aspect-ratio:95/100) and (max-height:345px){.sc,.sc:nth-child(6){padding:42px 0 6px}#left{display:none}.sc:nth-child(7) h2{display:none}.sc:nth-child(3) p{font-size:13px}.tastes button{min-height:31px;font-size:13px}.pill{min-height:42px}.deal{margin-top:5px;font-size:14px}}
+@media(min-aspect-ratio:95/100) and (max-height:345px){.sc,.sc:nth-child(6){padding:42px 0 6px}#left{display:none}.sc:nth-child(7) h2{display:none}.sc:nth-child(3) p{font-size:13px}.tastes button{min-height:31px;font-size:13px;gap:5px;padding:0 8px 0 6px}.tastes button::before{width:14px;height:14px}.pill{min-height:42px}.deal{margin-top:5px;font-size:14px}}
 
 /* телефон: страницу пальцем не листают, сцену меняют бусы и кнопки */
 @media(hover:none) and (pointer:coarse){#track{height:0}#gl{touch-action:none}}
 
 /* примеры работ: фото лежат на велюре, жемчуг у краёв */
-#works{position:fixed;z-index:9;inset:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 max(20px,5vw) 60px;color:#fff;opacity:0;transition:opacity .28s;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.4) transparent}
+#works{position:fixed;z-index:9;inset:0;overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 max(20px,5vw) 60px;color:#fff;opacity:0;transition:opacity .28s;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.4) transparent}
 #works.on{opacity:1;transition:opacity .4s .28s}.gallery #app{pointer-events:none}.gallery main,.gallery #nav,.gallery header{opacity:0;transition:opacity .25s}
-.top{position:sticky;z-index:2;top:0;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 0 14px}.top::before{content:'';position:absolute;z-index:-1;inset:0 -100vw -22px;background:linear-gradient(#3b0511 62%,rgba(59,5,17,0));pointer-events:none}
+.top{position:sticky;z-index:2;top:0;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 0 14px}.top::before{content:'';position:absolute;z-index:-1;inset:0 calc(-1*max(20px,5vw)) -22px;background:linear-gradient(#3b0511 62%,rgba(59,5,17,0));pointer-events:none}
 #works>p{max-width:30em;margin:0 0 30px}
 #shut{flex:none;position:relative;width:56px;height:56px;border-radius:50%;background:var(--pearl);box-shadow:0 9px 18px -7px rgba(20,0,4,.8);transition:transform .35s var(--ease)}#shut::before,#shut::after{content:'';position:absolute;left:50%;top:50%;width:22px;height:2.6px;margin:-1.3px -11px;border-radius:2px;background:#4d0813;transform:rotate(45deg)}#shut::after{transform:rotate(-45deg)}
 #shelf{display:flex;gap:18px}#shelf>div{flex:1 1 0;min-width:0;display:grid;gap:18px;align-content:start}
@@ -190,7 +191,7 @@ h1:focus,h2:focus{outline:0}
 @media(hover:hover){.shot:hover{transform:rotate(0) scale(1.03);box-shadow:0 26px 40px -16px rgba(14,0,3,1)}#shut:hover{transform:scale(1.06)}}
 #works{outline:0}#works :focus-visible{outline-color:#fff}
 .end{display:flex;flex-wrap:wrap;align-items:center;gap:16px 30px;margin-top:44px;padding-bottom:20px}.end p{font-size:1.2em;font-weight:500;max-width:22em}#works .pill{background:#fff;color:#4d0813}
-@media(max-aspect-ratio:95/100){#works{padding:0 14px 40px}.top{padding:12px 0 8px}.top h2{font-size:clamp(27px,8vw,44px)}#shut{width:48px;height:48px}#works>p{margin-bottom:18px}#shelf,#shelf>div{gap:10px}.shot{border-radius:15px}.end{margin-top:26px}}
+@media(max-aspect-ratio:95/100){#works{padding:0 14px 40px}.top::before{inset:0 -14px -22px}.top{padding:12px 0 8px}.top h2{font-size:clamp(27px,8vw,44px)}#shut{width:48px;height:48px}#works>p{margin-bottom:18px}#shelf,#shelf>div{gap:10px}.shot{border-radius:15px}.end{margin-top:26px}}
 
 /* без WebGL: спокойные цвета и крупная цифра вместо жемчуга */
 .flat #gl{display:none}.flat #works{background:#3b0511}.flat #app{background:var(--flat,#c40d1e);transition:background .5s,color .35s}
