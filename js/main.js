@@ -26,7 +26,7 @@ const got=i=>{if(i<0)return;if(!st.got.includes(i))st.got.push(i);nav();keep()};
 
 // ---------- экран
 let W=1,H=1,CH=1,cur=-1,goal=0,clock=0,ready=false,D=1600;const L={keep:[],balls:[]},secs=$$('.sc');
-const S={cam:{a:0,k:1,d:1600,x:0,y:0,r:0},par:[0,0],sun:[-.504,-.458,.733],key:[-.50,-.46,.73],time:0,sweep:-1e5,U:1,col:new Float32Array(12),front:new Float32Array(12),tile:560,fronts:0,trail:false};
+const S={cam:{a:0,k:1,d:1600,x:0,y:0,r:0},par:[0,0],sun:[-.504,-.458,.733],key:[-.50,-.46,.73],time:0,sweep:-1e5,shift:0,U:1,col:new Float32Array(12),front:new Float32Array(12),tile:560,fronts:0,trail:false};
 const eyeAt=a=>camera(a,D);
 function layout(){
   W=Math.max(320,root.clientWidth);H=$('#app').clientHeight;CH=GL.cv.clientHeight||H;const tall=L.tall=W/H<.95;D=clamp(H*1.78,1150,2600);S.cam.d=D;S.cam.y=(H-CH)/2;L.W=W;L.H=H;L.cw=W;L.cy1=CH-H/2;tops.clear();
@@ -79,10 +79,10 @@ function hire(n){if(STEP)return;try{const w=smith=new Worker(new URL('forge.js?'
 function dismiss(){if(!smith)return;smith.terminate();smith=null;for(const c of calls.values())c[1]();calls.clear();if(task){clearTimeout(task.late);tasks.unshift(task);task=null}toil()}
 // ---------- велюр: новый цвет задувается из точки, как из краскопульта
 const vel={base:lin(RED),fr:[]};
-function spray(hex,x=0,y=0,T=1.12,reach=0){const rgb=lin(hex),last=vel.fr.length?vel.fr[vel.fr.length-1].rgb:vel.base;if(last.every((v,i)=>Math.abs(v-rgb[i])<.002))return;
-  if(calm||!T){vel.base=rgb;vel.fr=[];return}if(vel.fr.length>2){vel.base=vel.fr[0].rgb;vel.fr.shift()}vel.fr.push({rgb,x,y,t:0,T,w:clamp(W*.13,90,210),R:reach||Math.hypot(W,CH)*.5+Math.hypot(x,y)})}
+function spray(hex,x=0,y=0,T=1.12,reach=0,r0=0){const rgb=lin(hex),last=vel.fr.length?vel.fr[vel.fr.length-1].rgb:vel.base;if(last.every((v,i)=>Math.abs(v-rgb[i])<.002))return;
+  if(calm||!T){vel.base=rgb;vel.fr=[];return}if(vel.fr.length>2){vel.base=vel.fr[0].rgb;vel.fr.shift()}vel.fr.push({rgb,x,y,t:0,T,w:clamp(W*.13,90,210),r0,R:reach||Math.hypot(W,CH)*.5+Math.hypot(x,y)})}
 function velour(dt){for(const f of vel.fr)f.t+=dt;while(vel.fr.length&&vel.fr[0].t>=vel.fr[0].T){vel.base=vel.fr[0].rgb;vel.fr.shift()}
-  S.fronts=vel.fr.length;S.col.set(vel.base,0);for(let i=0;i<3;i++){const f=vel.fr[i];S.col.set(f?f.rgb:vel.base,3+i*3);const u=f?f.t/f.T:0;S.front.set(f?[f.x,f.y,-f.w*1.2+(f.R+f.w*3.2)*Math.pow(u,1.2),f.w]:[0,0,-1e5,1],i*4)}return vel.fr.length>0}
+  S.fronts=vel.fr.length;S.col.set(vel.base,0);for(let i=0;i<3;i++){const f=vel.fr[i];S.col.set(f?f.rgb:vel.base,3+i*3);const u=f?f.t/f.T:0;S.front.set(f?[f.x,f.y,f.r0-f.w*1.2+(f.R-f.r0+f.w*3.2)*Math.pow(u,1.2),f.w]:[0,0,-1e5,1],i*4)}return vel.fr.length>0}
 
 // ---------- камера
 const cam={a:0,k:1,a0:0,k0:1,a1:0,k1:1,t:1,T:1,sw:0,hit:0,mx:0,my:0,tx:0,ty:0};
@@ -92,6 +92,20 @@ function lens(dt){let on=false;if(cam.t<1){cam.t=Math.min(1,cam.t+dt/cam.T);cons
   S.cam.a=cam.a+cam.my*.016;S.cam.k=cam.k*(1+cam.hit*.012);S.par[0]=-cam.mx*.075;S.par[1]=-cam.my*.06;
   const nz=(x,y,z)=>{const l=Math.hypot(x,y,z);return[x/l,y/l,z/l]};S.sun=nz(-.55+cam.mx*.14,-.50+cam.my*.12,.80);S.key=nz(-.52+cam.mx*.42,-.47+cam.my*.34,.74);return on}
 const eye=()=>{const c=Math.cos(S.cam.a),s=Math.sin(S.cam.a),k=S.cam.k;return{un(x,y){x/=k;y/=k;const q=y*D/(c*D+y*s);return[x*(D-q*s)/D,q]}}};
+
+// ---------- вбок. На телефоне сцена едет за пальцем, а когда сменилась, велюр уезжает дальше в ту же сторону и увозит прежний жемчуг.
+// way: куда идём, 1 вперёд, -1 назад, 0 смена без направления
+const SWIPE=matchMedia('(pointer:coarse)').matches,slide={p:0,hold:false,t:1,d:0,e:0,T:.66};let way=0;
+// сдвиг пальцем переносим с камеры на сами предметы, чтобы дальше они летели с того места, где их видно
+function travel(){const p=slide.p,k=S.cam.k,s=Math.sin(S.cam.a),c=Math.cos(S.cam.a),q=(y,z)=>D/(D-y*s-z*c)*k;slide.p=0;slide.hold=false;S.cam.x=0;
+  if(p){for(let i=0;i<P.n;i++)P.x[i]+=p/q(P.y[i],P.z[i]+P.zb[i]);for(const o of[...balls,...cakes])o.x+=p/q(o.y,o.z);for(const f of vel.fr)f.x+=p;S.shift-=p/k}
+  slide.t=slide.e=0;slide.d=way*W*.62}
+function carry(dt){let on=false;if(slide.t<1){slide.t=Math.min(1,slide.t+dt/slide.T);const e=1-(1-slide.t)**3,ds=slide.d*(e-slide.e);slide.e=e;S.shift+=ds;for(let i=0;i<P.n;i++)if(P.ty[i]&&!P.go[i])P.x[i]-=ds;for(const c of cakes)if(c.out)c.x-=ds;on=true}
+  if(!slide.hold&&slide.p){slide.p*=Math.exp(-dt*13);if(Math.abs(slide.p)<.4)slide.p=0;on=true}if(S.cam.x!==slide.p){S.cam.x=slide.p;on=true}return on}
+// слова уходят и приходят вбок: d это сторона, где они прячутся
+const aim=(s,d)=>{for(const[k,v]of[['--dx',d*56+'px'],['--dy','0%'],['--uy','0px'],['--dr','0deg'],['--do','0'],['--wo','visible']])d?s.style.setProperty(k,v):s.style.removeProperty(k)};
+// палец сдвинул слова: отпускаем их, on значит вернуть на место плавно
+function loose(s,on){if(!s?.style.transform)return;if(on){s.style.transition='transform .42s var(--ease)';s.style.transform='translateX(0)'}setTimeout(()=>{if(!(slide.hold&&s===secs[cur]))s.style.transform=s.style.transition=''},on?440:330)}
 
 // ---------- торты
 let cakes=[];
@@ -145,7 +159,7 @@ const MOVE={
   hop:(o={})=>(i,f)=>({type:1,at:(o.at||0)+(o.by?o.by(f.x[i],f.y[i],i)*(o.span??.22):0)+R()*(o.rnd??.07),T:(o.T||.56)+R()*.14,H:((o.H||52)+R()*46)*H0()}),
   rain:()=>(i,f)=>({type:2,at:.05+R()*.75+.22*smooth(-H/2,H/2,f.y[i]),T:1.15+R()*.25,H:900+R()*500,a:(R()-.5)*150,b:(R()-.5)*130-40,from:[f.x[i],f.y[i]-20,5000]}),
   whirl:(cx,cy)=>(i,f)=>f.kind[i]===9?{type:1,at:R()*.25,T:.7,H:60*H0()}:{type:3,at:R()*.10,T:1.25+R()*.38,H:(14+R()*46)*H0(),a:cx,b:cy,c:TAU*.42+R()*1.1,d:(30+R()*90)*H0()},
-  slide:()=>(i,f)=>{const z=f.zone[i];if(f.kind[i]>1)return{type:1,at:R()*.2,T:.7+R()*.2,H:60*H0()};return{type:4,at:.02+z*.085+R()*.015,T:1.18,H:(20+R()*50)*H0(),a:1.15,c:(z%2?1:-1)*W*(L.tall?1.05:.72),k0:.05,k1:.42}},
+  slide:()=>(i,f)=>{const z=f.zone[i];if(f.kind[i]>1)return{type:1,at:R()*.2,T:.7+R()*.2,H:60*H0()};return{type:4,at:.02+z*.085+R()*.015,T:1.18,H:(20+R()*50)*H0(),a:1.15,c:(z%2?1:-1)*W*(L.tall?1.05:.72),b:SWIPE&&way?way*(W+60):0,k0:.05,k1:.42}},
   clock:f0=>(i,f)=>{if(f.kind[i]>1)return{type:1,at:R()*.3,T:.6+R()*.2,H:50*H0()};const z=f.zone[i],d=f0.dir[z],u=((d[2]+Math.PI/2)/TAU+1)%1,g=z===f0.gold,e=8*L.U,ox=d[0]+Math.cos(d[2])*e,oy=d[1]+Math.sin(d[2])*e;return{type:1,at:.10+u*.72+R()*.06,T:.48+R()*.08,H:(70+R()*50)*H0(),ox,oy,lt:g?1.62:1.40,lT:g?.52:.34}},
   burst:(cx,cy)=>(i,f)=>{const dx=P.x[i]-cx,dy=P.y[i]-cy,l=Math.hypot(dx,dy)||1,p=(90+R()*230)*H0();if(f.kind[i]===9&&P.kind[i]===9)return{type:1,at:0,T:.5,H:0};return{type:6,at:l/2600+R()*.05,T:1.10+R()*.42,H:(130+R()*330)*H0(),a:dx/l*p,b:dy/l*p,c:.55}}
 };
@@ -160,7 +174,7 @@ const glue=t=>t.replace(/(^|[ \u00a0])([а-яё]{1,2}) (?=\S)/gi,'$1$2\u00a0');
 function words(el,text){el.innerHTML='';let n=0;for(const w of glue(text).split(' ')){const o=document.createElement('span'),i=document.createElement('i');o.className='w';o.style.setProperty('--i',n++);i.textContent=w;o.append(i);el.append(o,' ')}}
 function retell(el,text){if(el.dataset.t===text)return;el.dataset.t=text;const s=el.closest('.sc');words(el,text);if(s.classList.contains('on')&&!calm){s.classList.remove('on');s.style.visibility='visible';void el.offsetWidth;for(const u of s.querySelectorAll('.up'))u.style.transition='none';s.classList.add('on');requestAnimationFrame(()=>{for(const u of s.querySelectorAll('.up'))u.style.transition='';s.style.visibility=''})}}
 function hush(){secs.forEach((s,i)=>{s.classList.remove('on');s.inert=i!==cur})}
-const speak=()=>secs[cur].classList.add('on');
+const speak=()=>secs[cur].classList.add('on'),word=t=>at(way&&SWIPE?Math.min(t,.44):t,speak);
 
 // ---------- примеры работ: фотографии лежат на том же велюре, жемчуг расступается к краям
 let gal=false,home=0,choice=null,topAt=0;const box=$('#works');
@@ -192,7 +206,7 @@ const skin=i=>{const w=i===CAKE?now():i===ORDER?item(orderPick()):null;return w?
 // цвет вокруг страницы: шапка браузера и то, что видно, если потянуть за край
 const edge=hex=>{$('meta[name=theme-color]').content=root.style.background=hex};
 // велюр, цвет слов и большие шары под сцену или торт
-function dress(i,x,y,o={}){const s=skin(i),b=s.balls;spray(s.hex,x,y,o.T??1.12,o.reach||0);const tone=()=>{body.dataset.tone=s.tone;edge(s.hex)};calm||!o.wait?tone():at(o.wait,tone);ball.blue.tint(b?satin(b[0]):BLUE);ball.lilac.tint(b?satin(b[1]):LILAC)}
+function dress(i,x,y,o={}){const s=skin(i),b=s.balls;spray(s.hex,x,y,o.T??1.12,o.reach||0,o.r0||0);const tone=()=>{body.dataset.tone=s.tone;edge(s.hex)};calm||!o.wait?tone():at(o.wait,tone);ball.blue.tint(b?satin(b[0]):BLUE);ball.lilac.tint(b?satin(b[1]):LILAC)}
 // слова о торте k в сцене s: в настоящей или в её копии для замеров
 function tellWork(s,k){const w=item(k),own=!!w.own,p=s.querySelector('.text'),t=st.age||!w.plain?w.title.replace('{age}',years(st.age)):w.plain;(s===secs[CAKE]?retell:words)(s.querySelector('h2'),t);p.textContent=own?'':st.age===w.same?.[0]?w.same[1]:w.text;p.hidden=own;s.querySelector('.own').hidden=!own}
 function workText(){const own=!!now().own;tellWork(secs[CAKE],st.work);$('#ownWork').setAttribute('aria-pressed',own);$('#takeWork').textContent=own?'Дальше, к вкусу':'Хочу похожий';tiles()}
@@ -254,20 +268,20 @@ function reopen(){st.sent=false;$('#form').hidden=$('#sum').hidden=false;$('#don
 const SC=[
  {hex:RED,tone:'light',enter(from){const c=rollAll(AGE),f=ageForm=form('age',st.age),g=ageGold(f);look(0,1,1.3,from===-1?0:-.012);
     if(from===-1&&!calm){P.to(f,MOVE.rain());const s=c;for(const[k,d]of[['blue',.42],['lilac',.66],['pin',.95]]){const[x,y,r]=s[k];ball[k].put(x,y,r);ball[k].z=6000;ball[k].go({x,y,r,h:0,T:.01,wait:d,z:1500},{x,y,r,h:0,T:.36,hit:b=>{cam.hit=k==='blue'?1:.4;P.wave(x,y,r*2+60,r*2.4,1300);b.go({x,y,r,h:r*.22,T:.24})}})}
-      const b=ball.gold;b.put(g[0],g[1],g[2]);b.z=6000;b.go({x:g[0],y:g[1],r:g[2],h:0,T:.01,wait:1.0,z:1500},{x:g[0],y:g[1],r:g[2],T:.34,hit:()=>{cam.hit=.6;P.wave(...g.slice(0,2),190,240,1300);b.go({x:g[0],y:g[1],r:g[2],h:24,T:.26})}});sweep(1.75);at(.55,speak)}
-    else{place(f,MOVE.hop({by:(x,y)=>smooth(-H/2,H/2,y),span:.42,T:.80,H:150}));gold(...g);sweep(1.35);at(.62,speak)}autoAt=clock+5.4}},
- {enter(){bring(st.work);const q=wk=form('work',st.work);rollAll(CAKE,q.c);look(q.a,1,1.45,.016);place(q.f,MOVE.whirl(q.x,q.y));drops(q.list,{delay:.82});gold(...goldByCake(q));at(.80,speak);sweep(1.75);tourAt=clock+7.5}},
- {hex:SKY,tone:'dark',enter(){real=false;peekText();rollAll(TASTE);cut=form('slice',st.taste);if(taste().cut){fetchPics(taste().cut);if(demo&&!calm)realAt=clock+5.6}look(0,1,1.3,-.012);place(cut,MOVE.slide());const g=goldOnTop();ball.gold.go({x:g[0],y:g[1]-H*.30,r:g[2],h:80*H0(),T:.80},{x:g[0],y:g[1]-H*.34,r:g[2],h:0,T:.42},{x:g[0],y:g[1],r:g[2],h:120*H0(),T:.36,hit:b=>{P.wave(g[0],g[1],170,230*L.U,1100);cam.hit=.5;b.go({x:g[0],y:g[1],r:g[2],h:20,T:.22})}});if(calm)ball.gold.put(...g);at(.98,speak);at(1.45,()=>labels(true));sweep(1.85)}},
- {hex:RED,tone:'light',enter(){rollAll(GUESTS);const f=cake3=form('pie',st.guests),g=goldMid();look(0,1,1.3,.012);place(f,MOVE.clock(f));ball.gold.go({x:g[0],y:g[1],r:g[2],h:150*H0(),T:.42,hit:()=>{P.wave(g[0],g[1],130,300*L.U,1200);ball.gold.go({x:g[0],y:g[1],r:g[2],h:16,T:.2})}});if(calm)ball.gold.put(...g);at(.66,speak);sweep(2.0);at(2.2,()=>{if(P.busy<40)P.wave(g[0],g[1],60,200*L.U,700)})}},
- {enter(){const k=orderPick(),q=ord=form('order',k),b=ball.gold;if(k>=0)bring(k);const g=goldByHeart(q);place(q.f,MOVE.burst(b.x,b.y));rollAll(ORDER,q.c);look(q.a,1,1.4,-.012);drops(q.list,{delay:.92});gold(...g,{x:mix(b.x,g[0],.5),y:mix(b.y,g[1],.5)-H*.05,h:260*H0(),T:.80});at(.74,speak);sweep(1.8)}}
+      const b=ball.gold;b.put(g[0],g[1],g[2]);b.z=6000;b.go({x:g[0],y:g[1],r:g[2],h:0,T:.01,wait:1.0,z:1500},{x:g[0],y:g[1],r:g[2],T:.34,hit:()=>{cam.hit=.6;P.wave(...g.slice(0,2),190,240,1300);b.go({x:g[0],y:g[1],r:g[2],h:24,T:.26})}});sweep(1.75);word(.55)}
+    else{place(f,MOVE.hop({by:(x,y)=>smooth(-H/2,H/2,y),span:.42,T:.80,H:150}));gold(...g);sweep(1.35);word(.62)}autoAt=clock+5.4}},
+ {enter(){bring(st.work);const q=wk=form('work',st.work);rollAll(CAKE,q.c);look(q.a,1,1.45,.016);place(q.f,MOVE.whirl(q.x,q.y));drops(q.list,{delay:.82});gold(...goldByCake(q));word(.80);sweep(1.75);tourAt=clock+7.5}},
+ {hex:SKY,tone:'dark',enter(){real=false;peekText();rollAll(TASTE);cut=form('slice',st.taste);if(taste().cut){fetchPics(taste().cut);if(demo&&!calm)realAt=clock+5.6}look(0,1,1.3,-.012);place(cut,MOVE.slide());const g=goldOnTop();ball.gold.go({x:g[0],y:g[1]-H*.30,r:g[2],h:80*H0(),T:.80},{x:g[0],y:g[1]-H*.34,r:g[2],h:0,T:.42},{x:g[0],y:g[1],r:g[2],h:120*H0(),T:.36,hit:b=>{P.wave(g[0],g[1],170,230*L.U,1100);cam.hit=.5;b.go({x:g[0],y:g[1],r:g[2],h:20,T:.22})}});if(calm)ball.gold.put(...g);word(.98);at(1.45,()=>labels(true));sweep(1.85)}},
+ {hex:RED,tone:'light',enter(){rollAll(GUESTS);const f=cake3=form('pie',st.guests),g=goldMid();look(0,1,1.3,.012);place(f,MOVE.clock(f));ball.gold.go({x:g[0],y:g[1],r:g[2],h:150*H0(),T:.42,hit:()=>{P.wave(g[0],g[1],130,300*L.U,1200);ball.gold.go({x:g[0],y:g[1],r:g[2],h:16,T:.2})}});if(calm)ball.gold.put(...g);word(.66);sweep(2.0);at(2.2,()=>{if(P.busy<40)P.wave(g[0],g[1],60,200*L.U,700)})}},
+ {enter(){const k=orderPick(),q=ord=form('order',k),b=ball.gold;if(k>=0)bring(k);const g=goldByHeart(q);place(q.f,MOVE.burst(b.x,b.y));rollAll(ORDER,q.c);look(q.a,1,1.4,-.012);drops(q.list,{delay:.92});gold(...g,{x:mix(b.x,g[0],.5),y:mix(b.y,g[1],.5)-H*.05,h:260*H0(),T:.80});word(.74);sweep(1.8)}}
 ];
 // Смена сцены. Из любой в любую: новый перелёт начинается с того места, где жемчуг застали
 const SPOT=[[.24,.34],[.17,.10],[-.2,-.5],[.17,0],[0,0]],need1=i=>[['age',st.age],['work',st.work],['slice',st.taste],['pie',st.guests],['order',orderPick()]][i];
 // форма для сцены ещё складывается: бусы внизу отвечают сразу, жемчуг взлетит через пару кадров
 function pick(i){if(!ready)return;nav();if(i===cur)return;if(cur===AGE&&auto&&!chosen(AGE)&&st.age!==SHOW[0]){st.age=SHOW[0];ageText()} // число из показа не считается выбором
   ask(...need1(i),()=>{if(goal===i&&cur!==i&&!gal)turnTo(i)})}
-function turnTo(i){const from=cur;cur=i;body.dataset.scene=i;line=[];labels(false);lift();if(st.sent&&i!==ORDER)reopen();beat=0;hush();if(from===-1&&early)secs[i].classList.add('on');
-  if(i===ORDER)summary();fit(i);const s=SC[i],[x,y]=SPOT[i],g=ball.gold,first=from===-1;dress(i,...(i===ORDER?[g.x,g.y]:[x*W,L.tall?L.stage.y:y*H]),{T:first?0:1.12,wait:first?0:.42,reach:i===CAKE||i===ORDER||from===CAKE||from===ORDER?Math.hypot(W,CH)*1.25:0});s.enter(from);if(calm)secs[i].classList.add('on');
+function turnTo(i){const from=cur,old=secs[from];way=from<0||calm?0:Math.sign(i-from);if(SWIPE){if(way){travel();aim(old,-way)}aim(secs[i],way);loose(old);secs[i].style.transform=secs[i].style.transition=''}cur=i;body.dataset.scene=i;line=[];labels(false);lift();if(st.sent&&i!==ORDER)reopen();beat=0;hush();if(from===-1&&early)secs[i].classList.add('on');
+  if(i===ORDER)summary();fit(i);const s=SC[i],[x,y]=SPOT[i],g=ball.gold,first=from===-1,side=SWIPE&&way?W*1.3:0;dress(i,...(side?[way*side,L.stage.y*.5]:i===ORDER?[g.x,g.y]:[x*W,L.tall?L.stage.y:y*H]),{T:first?0:side?.98:1.12,wait:first?0:side?.34:.42,r0:side?side-W/2-20:0,reach:side?Math.hypot(side+W/2,CH*.75):i===CAKE||i===ORDER||from===CAKE||from===ORDER?Math.hypot(W,CH)*1.25:0});s.enter(from);if(calm)secs[i].classList.add('on');
   $('#book').classList.toggle('off',i===ORDER);nav();keep();if(!STEP)setTimeout(()=>{if(cur===i)seen(i)},first?2600:1100)}
 // что сложить заранее, пока гость смотрит на эту сцену: сначала следующую, потом то, что можно выбрать здесь
 function seen(i){const l=i<LAST?[need1(i+1)]:[];if(i===AGE)l.push(...auto?[['age',showNext()]]:[['age',st.age+1],['age',Math.max(1,st.age-1)]]);
@@ -292,21 +306,26 @@ addEventListener('wheel',e=>{if(gal||e.ctrlKey||cur<0||Math.abs(e.deltaX)>Math.a
   const d=e.deltaY*(e.deltaMode===1?34:e.deltaMode===2?H:1),a=Math.abs(d),t=performance.now(),pause=t-wh.at>140,push=a>wh.last*1.8+8,click=a>=60&&Math.abs(a-wh.last)<1,back=wh.sum*d<0;wh.at=t;wh.last=a;if(!a)return;
   if(!wh.free){if(t-wh.went<(click?560:420)||!(pause||push||click))return;wh.free=true;wh.sum=0}else if(pause||back)wh.sum=0;
   wh.sum+=d;if(Math.abs(wh.sum)<30)return;const to=clamp(goal+Math.sign(wh.sum),0,LAST);wh.sum=0;if(to===goal)return;wh.free=false;wh.went=t;auto=tour=false;if(typing())document.activeElement.blur();go(to)},{passive:true});
-// Палец. Взмах вверх или вниз меняет сцену, вбок листает торты и вкусы. Ползунок, счётчик и поля взмахом не считаются,
-// с кнопки взмах должен быть длинным и быстрым, чтобы неловкое нажатие ничего не переключило
+// Палец. Взмах вбок меняет сцену, как и бусы внизу: влево вперёд, вправо назад. Пока палец ведёт, сцена едет за ним,
+// не довёл, она вернётся. Ползунок, счётчик и поля взмахом не считаются. Вверх и вниз можно водить по жемчугу
 let fin=null;
-addEventListener('touchstart',e=>{const t=e.touches[0];if(gal||cur<0||e.touches.length>1){fin=null;P.hand.on=false;return}const on=q=>!!e.target.closest(q);
-  fin={x:t.clientX,y:t.clientY,at:e.timeStamp,way:0,px:t.clientX,py:t.clientY,past:[],off:on('.range,.step,input,textarea,label')||typing(),key:on('button,a')};fin.play=!fin.off&&!fin.key;if(fin.play)poke(t,true)},{passive:true});
-addEventListener('touchmove',e=>{if(!fin)return;const t=e.touches[0],x=t.clientX,y=t.clientY;fin.way+=Math.hypot(x-fin.px,y-fin.py);fin.px=x;fin.py=y;fin.past.push([e.timeStamp,x,y]);if(fin.past.length>12)fin.past.shift();if(fin.play)poke(t)},{passive:true});
-addEventListener('touchend',e=>{const f=fin;if(e.touches.length)return;fin=null;P.hand.on=false;if(!f||f.off)return;
-  const dx=f.px-f.x,dy=f.py-f.y,ax=Math.abs(dx),ay=Math.abs(dy),T=e.timeStamp-f.at,near=f.past.find(p=>e.timeStamp-p[0]<110),v=near?Math.abs(f.py-near[2])/Math.max(16,e.timeStamp-near[0]):0;if(Math.hypot(dx,dy)<f.way*.78)return; // водил туда-сюда
-  if(ay>ax*1.25){if(f.key?ay<64||T>650:!(ay>=40&&(T<520||v>.28)||ay>=H*.17&&T<1500))return;auto=tour=false;go(goal+(dy<0?1:-1))}
-  else if(ax>=46&&ax>ay*1.6&&(cur===CAKE||cur===TASTE)&&!f.key)cur===CAKE?setWork(turn(dx<0?1:-1),true):setTaste((Math.max(0,st.taste)+(dx<0?1:-1)+CFG.tastes.length)%CFG.tastes.length,true)},{passive:true});
-addEventListener('touchcancel',()=>{fin=null;P.hand.on=false},{passive:true});
+addEventListener('touchstart',e=>{const t=e.touches[0];if(gal||cur<0||e.touches.length>1){drop(fin);fin=null;P.hand.on=false;return}const on=q=>!!e.target.closest(q);
+  fin={x:t.clientX,y:t.clientY,at:e.timeStamp,px:t.clientX,py:t.clientY,past:[],axis:'',off:on('.range,.step,input,textarea,label')||typing(),key:on('button,a')};fin.play=!fin.off&&!fin.key;if(fin.play)poke(t,true)},{passive:true});
+addEventListener('touchmove',e=>{const f=fin;if(!f)return;const t=e.touches[0],x=f.px=t.clientX,y=f.py=t.clientY,dx=x-f.x,ax=Math.abs(dx),ay=Math.abs(y-f.y);f.past.push([e.timeStamp,x]);if(f.past.length>12)f.past.shift();if(f.off)return;
+  if(!f.axis&&Math.max(ax,ay)>10){f.axis=ax>ay*1.1?'x':'y';if(f.axis==='x'){P.hand.on=f.play=false;slide.hold=true;f.x+=Math.sign(dx)*10}}
+  if(f.axis==='x')follow(x-f.x);else if(f.play)poke(t)},{passive:true});
+// у первой и последней сцены дальше ехать некуда, там палец чувствует упор
+function follow(dx){const stop=dx>0?goal===0:goal===LAST;slide.p=stop?Math.sign(dx)*24*(1-Math.exp(-Math.abs(dx)/110)):dx*.55;if(secs[cur]?.classList.contains('on')){const s=secs[cur];s.style.transition='none';s.style.transform=`translateX(${slide.p.toFixed(1)}px)`}need=true}
+function drop(f){if(!f||f.axis!=='x')return;slide.hold=false;loose(secs[cur],true)}
+addEventListener('touchend',e=>{const f=fin;if(e.touches.length)return;fin=null;P.hand.on=false;if(!f||f.off)return;const dx=f.px-f.x,ax=Math.abs(dx),near=f.past.find(p=>e.timeStamp-p[0]<120),v=near?(f.px-near[1])/Math.max(16,e.timeStamp-near[0]):0;
+  if(f.axis==='x'){const to=clamp(goal-Math.sign(dx),0,LAST),back=v*dx<0&&Math.abs(v)>.12;if(to!==goal&&!back&&(ax>=W*.24||ax>=22&&Math.abs(v)>.22||ax>=26&&e.timeStamp-f.at<320)){const was=secs[cur];auto=tour=false;go(to);setTimeout(()=>{if(slide.hold&&!fin){slide.hold=false;slide.p=flatShow?0:slide.p;loose(was,true)}},flatShow?0:600)}else drop(f)}
+  else if(f.axis==='y'&&Math.abs(f.py-f.y)>60&&e.timeStamp-f.at<600)hint()},{passive:true}); // по привычке тянут страницу вверх: подпрыгнет бусина следующего шага
+addEventListener('touchcancel',()=>{drop(fin);fin=null;P.hand.on=false},{passive:true});
+function hint(){const b=$$('#nav button')[Math.min(LAST,cur+1)];if(!b||calm)return;b.classList.remove('hint');void b.offsetWidth;b.classList.add('hint')}
 addEventListener('focusout',()=>setTimeout(()=>{if(!typing())scrollTo(0,0)},90)); // экранная клавиатура сдвигает страницу, возвращаем
 
 // ---------- указатель: рука, свет, след
-let ptr={x:0,y:0,t:-9},trail=[],lastTrail=null;const world=(x,y)=>eye().un(x-W/2,y-H/2);
+let ptr={x:0,y:0,t:-9},trail=[],lastTrail=null;const world=(x,y)=>eye().un(x-W/2-S.cam.x,y-H/2);
 function poke(e,start){const x=e.clientX,y=e.clientY,[a,b]=world(x,y),h=P.hand;ptr={x,y,t:clock};cam.tx=clamp(x/W*2-1,-1,1);cam.ty=clamp(y/H*2-1,-1,1);autoAt=Math.max(autoAt,clock+4.5);tourAt=Math.max(tourAt,clock+4.5);if(start||!h.on){h.px=a;h.py=b;lastTrail=null}h.x=a;h.y=b;h.on=!weak&&!gal;if(!lastTrail)lastTrail=[a,b];else if(Math.hypot(a-lastTrail[0],b-lastTrail[1])>3){trail.push([lastTrail[0],lastTrail[1],a,b,30*H0(),.80]);lastTrail=[a,b]}}
 addEventListener('pointermove',e=>{if(e.pointerType!=='touch')poke(e)},{passive:true});
 root.addEventListener('pointerleave',()=>{P.hand.on=false;cam.tx=cam.ty=0});
@@ -347,10 +366,10 @@ function tick(dt){clock+=dt;S.time=clock;runLine();openGate();
   if(cur===TASTE&&realAt&&clock>realAt&&!asked.size)peek(true);repie();
   if(beat&&clock>beat&&!calm){const s=L.stage;beat=clock+1.25;P.wave(s.x,s.y,150,330*L.U,1500);P.wave(s.x,s.y,210,330*L.U,1500,.17);cam.hit=.5;ball.gold.go({x:ball.gold.x,y:ball.gold.y,r:ball.gold.r1,h:20*H0(),T:.26})}
   if(P.hand.on&&clock-ptr.t>1.5&&!fin)P.hand.on=false;
-  let on=velour(dt);on=lens(dt)||on;P.step(dt);on=on||P.busy>0;on=cakeStep(dt)||on;on=(cur===GUESTS&&money(dt))||on;
+  let on=velour(dt);on=lens(dt)||on;on=carry(dt)||on;P.step(dt);on=on||P.busy>0;on=cakeStep(dt)||on;on=(cur===GUESTS&&money(dt))||on;
   for(const b of balls){const x=b.x,y=b.y;if(b.step(dt)){on=true;const d=Math.hypot(b.x-x,b.y-y);if(b.z<b.r*1.06&&d>.6&&d<200)trail.push([x,y,b.x,b.y,b.r*.52,.55])}}
   if(shine<1.3){shine+=dt;S.sweep=mix(-W*.95,W*.95,shine/1.15);on=true}else S.sweep=-1e5;
-  if(hintAt&&clock>hintAt){hintAt=cur===AGE?clock+9:0;const b=$$('#nav button')[cur+1];if(b&&cur===AGE&&!calm){b.classList.remove('hint');void b.offsetWidth;b.classList.add('hint')}}
+  if(hintAt&&clock>hintAt){hintAt=cur===AGE?clock+9:0;if(cur===AGE)hint()}
   idle(dt);if(stars.length||trail.length)on=true;if(fadeAcc>-90)on=true;return on}
 function paintFrame(dt){const N=P.n+balls.length;if(data.length!==N*12){data=new Float32Array(N*12);keys=new Float64Array(N)}
   const s=Math.sin(S.cam.a),c=Math.cos(S.cam.a),yb=(CH-H/2)/Math.max(.2,S.cam.k)*1.7+400;let n=0;const zb=D*.90;for(let i=0;i<P.n;i++){if(P.y[i]>yb||P.y[i]*s+(P.z[i]+P.zb[i])*c>zb)continue;keys[n++]=Math.round((P.y[i]*s+(P.z[i]+P.zb[i])*c+20000)*16)*4096+i}

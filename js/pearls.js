@@ -43,7 +43,8 @@ const P={
       case 2:{const u=Math.min(1,t/.60);if(t<.60)z=ez+H*(1-u*u);else if(t<.84){const q=(t-.60)/.24;z=ez+Math.min(70,H*.07)*4*q*(1-q)}else{const q=(t-.84)/.16;z=ez+Math.min(16,H*.015)*4*q*(1-q)}
         const s=1-(1-t)**2.4;x=mix(ex+a,ex,s);y=mix(ey+b,ey,s);break}
       case 3:{const e=inOut(t),q=mix(c,this.lT[i],mix(e,1-(1-t)**2.2,.35)),r0=Math.hypot(sx-a,sy-b),r1=Math.hypot(ex-a,ey-b),r=mix(r0,r1,e)+d*Math.sin(Math.PI*t);x=a+Math.cos(q)*r;y=b+Math.sin(q)*r;z=mix(sz,ez,e)+H*Math.sin(Math.PI*t)**2;break}
-      case 4:{const A=.46,B=.40,s=inOut(Math.min(1,t/A)),q=t<B?0:outBack(Math.min(1,(t-B)/(1-B)*1.12),a),off=c*(1-q);x=mix(sx,ex+off,s);y=mix(sy,ey,s);z=mix(sz,ez,s)+H*4*s*(1-s)+(t>B?10*this.U*(1-smooth(.62,.80,t)):10*this.U*s);break}
+      case 4:{const A=.46,B=.40,s=inOut(Math.min(1,t/A)),q=t<B?0:outBack(Math.min(1,(t-B)/(1-B)*1.12),a),off=c*(1-q);x=b?t<.43?sx-b*s:ex+b*(1-q):mix(sx,ex+off,s); // b: уходит за один край, приходит из-за другого
+        y=mix(sy,ey,s);z=mix(sz,ez,s)+H*4*s*(1-s)+(t>B?10*this.U*(1-smooth(.62,.80,t)):10*this.U*s);break}
       case 6:{const L=.80;if(t<L){const u=t/L,e=1-(1-u)**1.5,k=1-e,p1=k*k*k,p2=3*k*k*e,p3=3*k*e*e,p4=e*e*e;x=p1*sx+p2*(sx+a)+p3*(ex+a*c)+p4*ex;y=p1*sy+p2*(sy+b)+p3*(ey+b*c)+p4*ey;z=mix(sz,ez,u)+4*H*u*(1-u)}
         else{const u=(t-L)/(1-L);z=ez+Math.min(26,H*.07)*4*u*(1-u)}break}}
     const lt=this.lt[i];let done=t>=1;if(lt&&this.ty[i]!==3){const q=now<lt?0:outBack(Math.min(1,(now-lt)/this.lT[i]),1.1);x+=this.ox[i]*q;y+=this.oy[i]*q;done=done&&now>=lt+this.lT[i]}

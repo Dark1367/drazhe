@@ -26,11 +26,11 @@ float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return 
 const FULL=`in vec2 aQ;out vec2 vS;void main(){gl_Position=vec4(aQ,0.,1.);vS=vec2(aQ.x,-aQ.y)*uScr.xy*.5;}`;
 
 // ---- велюр: зерно, следы пальца, тени
-const GROUND=`uniform sampler2D uVel,uSh,uTr;uniform vec4 uTrA;uniform float uTile;in vec2 vS;out vec4 o;
-void main(){vec2 p=unproj(vS),g=p/uTile;vec4 t=texture(uVel,g);float h=t.r;vec2 sl=(t.gb-.5)*2.+(texture(uVel,g*2.63+.19).gb-.5)*1.1;
+const GROUND=`uniform sampler2D uVel,uSh,uTr;uniform vec4 uTrA;uniform float uTile;uniform vec2 uGo;in vec2 vS;out vec4 o; // uGo: насколько велюр и следы на нём уехали вбок
+void main(){vec2 p=unproj(vS),g=(p+vec2(uGo.x,0.))/uTile;vec4 t=texture(uVel,g);float h=t.r;vec2 sl=(t.gb-.5)*2.+(texture(uVel,g*2.63+.19).gb-.5)*1.1;
  float lo=textureLod(uVel,g*.11+.37,3.).r+textureLod(uVel,g*.043+.71,4.).r-1.;
  // след: где прижали, там гладко
- vec2 tu=p/uTrA.xy+.5,e=uTrA.zw,gr=vec2(0.);float tr=0.;if(uN.y>0){tr=texture(uTr,tu).r;gr=vec2(texture(uTr,tu+vec2(e.x,0.)).r-texture(uTr,tu-vec2(e.x,0.)).r,texture(uTr,tu+vec2(0.,e.y)).r-texture(uTr,tu-vec2(0.,e.y)).r);}
+ vec2 tu=(p+vec2(uGo.y,0.))/uTrA.xy+.5,e=uTrA.zw,gr=vec2(0.);float tr=0.;if(uN.y>0){tr=texture(uTr,tu).r;gr=vec2(texture(uTr,tu+vec2(e.x,0.)).r-texture(uTr,tu-vec2(e.x,0.)).r,texture(uTr,tu+vec2(0.,e.y)).r-texture(uTr,tu-vec2(0.,e.y)).r);}
  vec2 slope=sl*mix(.36,.11,min(1.,tr*1.3))-gr*1.5;
  vec3 n=normalize(vec3(-slope,1.));float nl=max(dot(n,uL),0.)/uL.z;
  float mist=uN.x>0?texture(uVel,g*3.1+.43).r:.5;vec3 base=ground(p,lo*1.1,clamp(h*.55+mist*.45,0.,1.));
@@ -139,7 +139,7 @@ function up(k){const T=tex[k],o=T.o;T.t=gl.createTexture();gl.bindTexture(gl.TEX
   const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x&&o.mask)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,4)}
 // оставляет в памяти нужные картинки и ещё несколько последних
 function trim(keep,max){const old=Object.keys(tex).filter(k=>k!=='velour'&&tex[k].t&&!keep.has(k)).sort((a,b)=>tex[a].use-tex[b].use);while(old.length>max){const k=old.shift(),T=tex[k];if(T.t)gl.deleteTexture(T.t);T.im?.close?.();delete tex[k]}}
-function resize(w,h,d){W=w;H=h;dpr=d;cv.width=Math.round(w*d);cv.height=Math.round(h*d);if(!ok)return;const s=Math.min(d,1.25);drop(sh);drop(hz);drop(tr);sh=target(Math.round(w*s),Math.round(h*s),gl.RGBA8);hz=target(Math.ceil(w/3),Math.ceil(h/3),gl.R8);tr=target(Math.round(w*.4),Math.round(h*.4),gl.R8);api.trail=[w*1.6,h*1.6]}
+function resize(w,h,d){W=w;H=h;dpr=d;cv.width=Math.round(w*d);cv.height=Math.round(h*d);if(!ok)return;const s=Math.min(d,1.25);drop(sh);drop(hz);drop(tr);sh=target(Math.round(w*s),Math.round(h*s),gl.RGBA8);hz=target(Math.ceil(w/3),Math.ceil(h/3),gl.R8);tr=target(Math.round(w*.4),Math.round(h*.4),gl.R8);gl.bindTexture(gl.TEXTURE_2D,tr.t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);api.trail=[w*1.6,h*1.6]}
 function use(k,S){const q=P[k];gl.useProgram(q.p);const u=q.u;
   if(u.uCam)gl.uniform4f(u.uCam,Math.cos(S.cam.a),Math.sin(S.cam.a),S.cam.d,S.cam.k);if(u.uScr)gl.uniform4f(u.uScr,W,H,S.cam.x,S.cam.y);if(u.uPar)gl.uniform4f(u.uPar,S.par[0],S.par[1],Math.cos(S.cam.r),Math.sin(S.cam.r));
   if(u.uL)gl.uniform3fv(u.uL,S.sun);if(u.uK)gl.uniform3fv(u.uK,S.key);if(u.uM)gl.uniform4f(u.uM,S.time,S.sweep,S.U,dpr);if(u.uCol)gl.uniform3fv(u.uCol,S.col);if(u.uFr)gl.uniform4fv(u.uFr,S.front);if(u.uN)gl.uniform2i(u.uN,S.fronts,S.trail?1:0);if(u.uTrA)gl.uniform4f(u.uTrA,api.trail[0],api.trail[1],1/tr.w,1/tr.h);return u}
@@ -153,7 +153,9 @@ function draw(S,data,n,cakes,stars,strokes,fade){if(!ok)return;let u;
   // след руки
   gl.bindFramebuffer(gl.FRAMEBUFFER,tr.f);gl.viewport(0,0,tr.w,tr.h);gl.enable(gl.BLEND);lone();
   if(fade>0){gl.blendEquation(gl.FUNC_REVERSE_SUBTRACT);gl.blendFunc(gl.ONE,gl.ONE);u=use('flat',S);gl.uniform4f(u.uA,fade/255,0,0,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
-  if(strokes.length){gl.blendEquation(gl.MAX);u=use('stroke',S);for(const s of strokes){gl.uniform4f(u.uA,s[0],s[1],s[2],s[3]);gl.uniform1f(u.uR,s[4]);gl.uniform1f(u.uV,s[5]);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}
+  if(strokes.length){gl.blendEquation(gl.MAX);u=use('stroke',S);for(const s of strokes){const w=api.trail[0],m=(s[0]+s[2])/2+S.shift,o=S.shift-Math.round(m/w)*w,x=m-Math.round(m/w)*w,far=Math.abs(s[2]-s[0])/2+s[4];gl.uniform1f(u.uR,s[4]);gl.uniform1f(u.uV,s[5]);
+    // холст следов замкнут в кольцо, поэтому у шва рисуем дважды
+    for(const e of Math.abs(x)+far>w/2?[0,-Math.sign(x)*w]:[0]){gl.uniform4f(u.uA,s[0]+o+e,s[1],s[2]+o+e,s[3]);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}}
   // тени
   gl.blendEquation(gl.FUNC_ADD);gl.bindBuffer(gl.ARRAY_BUFFER,inst);if(!buf||buf<data.byteLength){buf=data.byteLength;gl.bufferData(gl.ARRAY_BUFFER,buf,gl.DYNAMIC_DRAW)}gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,n*12);
   gl.clearColor(0,0,0,0);gl.blendFuncSeparate(gl.ONE_MINUS_DST_COLOR,gl.ONE,gl.ONE,gl.ONE);
@@ -164,7 +166,7 @@ function draw(S,data,n,cakes,stars,strokes,fade){if(!ok)return;let u;
   if(high){u=use('haze',S);bind(0,hz.t);gl.uniform1i(u.uT,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
   if(cakes.length){u=use('cast',S);for(const c of cakes)if(c.al>0&&c.rx){gl.uniform4f(u.uA,c.x,c.y,c.rx,c.ry||1);gl.uniform4f(u.uB,c.tall,c.z,c.al,c.hh||0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}
   // велюр
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.disable(gl.BLEND);u=use('ground',S);bind(0,tex.velour.t);bind(1,sh.t);bind(2,tr.t);gl.uniform1i(u.uVel,0);gl.uniform1i(u.uSh,1);gl.uniform1i(u.uTr,2);gl.uniform1f(u.uTile,S.tile);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.disable(gl.BLEND);u=use('ground',S);bind(0,tex.velour.t);bind(1,sh.t);bind(2,tr.t);gl.uniform1i(u.uVel,0);gl.uniform1i(u.uSh,1);gl.uniform1i(u.uTr,2);gl.uniform1f(u.uTile,S.tile);gl.uniform2f(u.uGo,S.shift,S.shift);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   // шары и торты по порядку
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);let at=0;
   const balls=to=>{if(to>at){const u=use('ball',S);gl.uniform1i(u.uSh,1);rows(at);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,to-at);lone();at=to}};
